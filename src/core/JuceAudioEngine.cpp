@@ -16,16 +16,6 @@ bool JuceAudioEngine::init() {
     // Initialize JUCE message manager for this thread
     juce::MessageManager::getInstance();
 
-    // Check for PulseAudio and prefer it if available (handles device switching better)
-    const auto& types = m_deviceManager.getAvailableDeviceTypes();
-    for (auto* type : types) {
-        if (type->getTypeName() == "PulseAudio") {
-            m_deviceManager.setCurrentAudioDeviceType("PulseAudio", true);
-            std::cout << "Setting preferred audio backend to PulseAudio" << std::endl;
-            break;
-        }
-    }
-
     // Setup audio device
     juce::String error = m_deviceManager.initialise(
         1,              // numInputChannels (for recording)
@@ -75,9 +65,6 @@ void JuceAudioEngine::shutdown() {
     m_deviceManager.removeAudioCallback(this);
     m_deviceManager.closeAudioDevice();
     m_initialized = false;
-    
-    // Clean up the MessageManager singleton to prevent leak warnings
-    juce::MessageManager::deleteInstance();
 }
 
 void JuceAudioEngine::playSound(const std::vector<int16_t>& samples, int startSample, int length,
@@ -94,8 +81,6 @@ void JuceAudioEngine::playSound(const std::vector<int16_t>& samples, int startSa
             break;
         }
     }
-    
-
     
     // Voice stealing: find oldest/lowest envelope if no free voice
     if (voiceIndex < 0) {
@@ -121,7 +106,6 @@ void JuceAudioEngine::playSound(const std::vector<int16_t>& samples, int startSa
     v.releasing = false;
     v.attackRate = m_attack > 0.0f ? 1.0f / (m_attack * static_cast<float>(m_currentSampleRate)) : 1.0f;
     v.releaseRate = m_release > 0.0f ? 1.0f / (m_release * static_cast<float>(m_currentSampleRate)) : 1.0f;
-    v.active = true;
     v.active = true;
 }
 
@@ -248,13 +232,6 @@ void JuceAudioEngine::processVoices(float* leftChannel, float* rightChannel, int
             float s2 = static_cast<float>(sample2) / 32768.0f;
             float sample = s1 * (1.0f - frac) + s2 * frac;
 
-            // Micro fade-in for de-clicking (~0.7ms at 44.1kHz)
-            // Creates a zero-crossing at the start to eliminate pops
-            constexpr float DECLICK_SAMPLES = 32.0f;
-            if (v.position < DECLICK_SAMPLES) {
-                sample *= v.position / DECLICK_SAMPLES;
-            }
-
             // Apply volume and envelope
             sample *= v.volume * v.envelope;
 
@@ -277,32 +254,21 @@ void JuceAudioEngine::processVoices(float* leftChannel, float* rightChannel, int
 std::vector<std::string> JuceAudioEngine::getOutputDeviceNames() {
     std::vector<std::string> result;
     
-    try {
-        // Iterate through ALL available device types (ALSA, Pulse, etc.)
-        // This ensures we see Bluetooth devices which route through PulseAudio/PipeWire
-        const auto& deviceTypes = m_deviceManager.getAvailableDeviceTypes();
+    // Iterate through ALL available device types (ALSA, Pulse, etc.)
+    // This ensures we see Bluetooth devices which route through PulseAudio/PipeWire
+    const auto& deviceTypes = m_deviceManager.getAvailableDeviceTypes();
+    
+    for (auto* deviceType : deviceTypes) {
+        if (!deviceType) continue;
         
-        for (auto* deviceType : deviceTypes) {
-            if (!deviceType) continue;
-            
-            try {
-                juce::String typeName = deviceType->getTypeName();
-                juce::StringArray deviceNames = deviceType->getDeviceNames(false);  // false = output devices
-                
-                for (const auto& name : deviceNames) {
-                    // Prefix with device type for clarity
-                    std::string fullName = "[" + typeName.toStdString() + "] " + name.toStdString();
-                    result.push_back(fullName);
-                }
-            } catch (...) {
-                // Device type enumeration can fail if PulseAudio context is invalidated
-                // (e.g., Bluetooth device disconnected mid-enumeration)
-                std::cerr << "Warning: Failed to enumerate devices for type: " 
-                          << (deviceType ? deviceType->getTypeName().toStdString() : "unknown") << std::endl;
-            }
+        juce::String typeName = deviceType->getTypeName();
+        juce::StringArray deviceNames = deviceType->getDeviceNames(false);  // false = output devices
+        
+        for (const auto& name : deviceNames) {
+            // Prefix with device type for clarity
+            std::string fullName = "[" + typeName.toStdString() + "] " + name.toStdString();
+            result.push_back(fullName);
         }
-    } catch (...) {
-        std::cerr << "Warning: Failed to get audio device types" << std::endl;
     }
     
     return result;

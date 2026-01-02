@@ -9,9 +9,7 @@ WaveformDisplay::WaveformDisplay(SDL_Renderer* renderer)
 
 void WaveformDisplay::render(const std::vector<int16_t>& samples,
                               const std::array<float, 17>& slicePoints,
-                              const std::array<bool, 17>& sliceThrough,
                               int selectedSlice,
-                              float cursorPosition,
                               int x, int y, int width, int height) {
     // Draw background
     SDL_SetRenderDrawColor(m_renderer, m_bgColor.r, m_bgColor.g, m_bgColor.b, m_bgColor.a);
@@ -22,26 +20,7 @@ void WaveformDisplay::render(const std::vector<int16_t>& samples,
     drawWaveform(samples, x, y, width, height);
     
     // Draw slice markers on top
-    // Draw slice markers on top
     drawSliceMarkers(slicePoints, selectedSlice, x, y, width, height);
-    
-    // Draw through mode indicator (a simple line or overlay for the selected slice if through is on)
-    if (sliceThrough[selectedSlice] && selectedSlice < 16) {
-        // Draw an arrow or indicator showing it goes through
-        int startX = x + static_cast<int>(slicePoints[selectedSlice] * width);
-        int endX = x + width; // Through goes to end
-        
-        SDL_SetRenderDrawColor(m_renderer, 255, 100, 100, 100); // Semi-transparent red
-        SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_BLEND);
-        SDL_Rect throughRect = {startX, y + height - 5, endX - startX, 5};
-        SDL_RenderFillRect(m_renderer, &throughRect);
-        SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_NONE);
-    }
-    
-    // Draw cursor
-    int cursorX = x + static_cast<int>(cursorPosition * width);
-    SDL_SetRenderDrawColor(m_renderer, 255, 255, 255, 255); // White cursor
-    SDL_RenderDrawLine(m_renderer, cursorX, y, cursorX, y + height);
 }
 
 void WaveformDisplay::drawWaveform(const std::vector<int16_t>& samples,

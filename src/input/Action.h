@@ -50,16 +50,8 @@ enum class Action {
     
     // Slice Editing
     ToggleSliceEdit,
-    ResetSlices, // Renamed to "Slice by Transient" in GUI
+    ResetSlices,
     AddSlice,
-    ToggleSliceThrough,
-    
-    // Step Effects Editing
-    ToggleEffectsMode,  // Toggle step effects editing mode
-    
-    // Step Volume Control
-    StepVolumeUp,
-    StepVolumeDown,
     
     // Numeric Entry Modes
     EnterSoundMode,

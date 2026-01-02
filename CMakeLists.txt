@@ -36,15 +36,9 @@ set(SOURCES
     src/ui/WaveformDisplay.cpp
     src/ui/KeybindMenu.cpp
     src/ui/AudioDeviceMenu.cpp
-    src/ui/FileBrowser.cpp
-    src/ui/EffectsMenu.cpp
-    src/ui/EffectParamsMenu.cpp
-    src/ui/MainMenu.cpp
-    src/ui/ScaleMenu.cpp
     src/input/KeyboardSource.cpp
     src/input/InputMapper.cpp
     src/input/InputManager.cpp
-    src/core/ProjectSerializer.cpp
     src/Application.cpp
 )
 
@@ -64,20 +58,12 @@ set(HEADERS
     src/ui/WaveformDisplay.h
     src/ui/KeybindMenu.h
     src/ui/AudioDeviceMenu.h
-    src/ui/FileBrowser.h
-    src/ui/EffectsMenu.h
-    src/ui/EffectParamsMenu.h
-    src/ui/MainMenu.h
-    src/ui/ScaleMenu.h
-    src/core/ScaleSettings.h
-    src/sequencer/StepEffect.h
     src/input/Action.h
     src/input/InputEvent.h
     src/input/InputSource.h
     src/input/KeyboardSource.h
     src/input/InputMapper.h
     src/input/InputManager.h
-    src/core/ProjectSerializer.h
     src/Application.h
 )
 

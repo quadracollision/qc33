@@ -26,7 +26,7 @@ public:
     static constexpr int SAMPLE_RATE = 44100;
     static constexpr int CHANNELS = 2;
     static constexpr int BUFFER_SIZE = 512;
-    static constexpr int MAX_VOICES = 64;
+    static constexpr int MAX_VOICES = 8;
 
     JuceAudioEngine();
     ~JuceAudioEngine() override;

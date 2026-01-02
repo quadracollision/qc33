@@ -58,14 +58,9 @@ public:
     // Clear current pattern
     void clearCurrentPattern();
 
-    // Chain playback control
-    void setChainActive(bool active);
-    bool isChainActive() const { return m_chainActive; }
-
 private:
     void advanceStep();
     void playStep(const Step& step);
-    void applyStepEffect(SoundSlot& slot, StepEffect effect, const EffectParams& params);
     
     SoundBank& m_soundBank;
     AudioEngine& m_audio;
@@ -84,7 +79,6 @@ private:
     std::vector<int> m_chain;     // Sparse: only slots with assigned patterns
     int m_chainLength = 0;        // How many slots to display/loop through
     int m_chainPosition = 0;
-    bool m_chainActive = false;   // Whether to play the chain loop or single pattern
     
     int m_lastValidPatternLength = 16;
 };

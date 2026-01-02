@@ -8,7 +8,6 @@ SoundSlot::SoundSlot() {
     // All slices point to start (plays full sample for every key until user adds markers)
     for (int i = 0; i <= 16; i++) {
         slicePoints[i] = (i == 0) ? 0.0f : 1.0f;  // All point to end except first
-        sliceThrough[i] = false; // Default: normal slicing (stops at next slice)
     }
 }
 
@@ -36,17 +35,7 @@ void SoundSlot::getSlice(int key, int& startSample, int& length) const {
     int totalSamples = static_cast<int>(samples.size());
     
     startSample = static_cast<int>(slicePoints[sliceIndex] * totalSamples);
-    
-    // Determine end point
-    int endSample;
-    if (sliceThrough[sliceIndex]) {
-        // Through mode: play to the very end of the sample
-        endSample = totalSamples;
-    } else {
-        // Normal mode: play to the start of the next slice
-        endSample = static_cast<int>(slicePoints[sliceIndex + 1] * totalSamples);
-    }
-    
+    int endSample = static_cast<int>(slicePoints[sliceIndex + 1] * totalSamples);
     length = endSample - startSample;
 }
 
@@ -99,33 +88,25 @@ void SoundSlot::autoSlice() {
     }
     
     // Distribute into 16 slices
-    numSlices = 0; // Reset count
     if (transients.size() >= 16) {
         // Use first 16 transients
         for (int i = 0; i < 16; i++) {
             slicePoints[i] = static_cast<float>(transients[i]) / totalSamples;
         }
-        numSlices = 15; // 0-15 used
         slicePoints[16] = 1.0f;
     } else {
-        // Use found transients
+        // Pad with equal divisions
         for (size_t i = 0; i < transients.size(); i++) {
             slicePoints[i] = static_cast<float>(transients[i]) / totalSamples;
         }
-        numSlices = transients.size() - 1;
-        
-        // Fill remaining with equal divisions from the end of transients to 1.0
-        float lastPoint = slicePoints[numSlices];
-        float remainingSlices = 16 - numSlices;
+        // Fill remaining with equal divisions
+        float lastPoint = slicePoints[transients.size() - 1];
+        float remainingSlices = 16 - transients.size() + 1;
         float step = (1.0f - lastPoint) / remainingSlices;
-        
-        for (int i = numSlices + 1; i <= 16; i++) {
-            slicePoints[i] = lastPoint + step * (i - numSlices);
+        for (size_t i = transients.size(); i <= 16; i++) {
+            slicePoints[i] = lastPoint + step * (i - transients.size() + 1);
         }
     }
-    
-    // Reset all through modes on auto-slice
-    for(int i=0; i<17; ++i) sliceThrough[i] = false;
 }
 
 float SoundSlot::getDurationSeconds() const {
@@ -150,12 +131,10 @@ void SoundSlot::addSliceAt(float position) {
     // Shift existing points right
     for (int i = numSlices + 1; i > insertIdx; i--) {
         slicePoints[i] = slicePoints[i - 1];
-        sliceThrough[i] = sliceThrough[i - 1]; // Shift property too
     }
     
     // Insert new point
     slicePoints[insertIdx] = position;
-    sliceThrough[insertIdx] = false; // New slice defaults to normal
     numSlices++;
     
     // Ensure end is always 1.0
@@ -166,18 +145,4 @@ void SoundSlot::clearSlices() {
     numSlices = 0;
     slicePoints[0] = 0.0f;
     slicePoints[1] = 1.0f;
-    for(int i=0; i<17; ++i) sliceThrough[i] = false;
-}
-
-void SoundSlot::setSliceThrough(int index, bool through) {
-    if (index >= 0 && index < 16) {
-        sliceThrough[index] = through;
-    }
-}
-
-bool SoundSlot::getSliceThrough(int index) const {
-    if (index >= 0 && index < 16) {
-        return sliceThrough[index];
-    }
-    return false;
 }

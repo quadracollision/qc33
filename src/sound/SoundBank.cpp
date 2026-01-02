@@ -93,11 +93,10 @@ void SoundBank::setSound(int slotIndex, std::vector<int16_t> samples) {
     
     m_slots[slotIndex].samples = std::move(samples);
     
-    // Auto-slice for drum sounds is disabled by default now
-    // User must manually slice or use the "Slice by Transient" function
-    // if (!isMelodicSlot(slotIndex)) {
-    //     m_slots[slotIndex].autoSlice();
-    // }
+    // Auto-slice for drum sounds
+    if (!isMelodicSlot(slotIndex)) {
+        m_slots[slotIndex].autoSlice();
+    }
 }
 
 void SoundBank::deleteSound(int slotIndex) {

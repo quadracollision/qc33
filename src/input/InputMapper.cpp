@@ -39,24 +39,18 @@ void InputMapper::setupDefaultBindings() {
     // --- FX ---
     bindKey(SDLK_f, Action::CycleFX);
     
-    // --- Arrow Keys (Step/Pad Navigation) ---
-    bindKey(SDLK_LEFT, Action::StepLeft);
-    bindKey(SDLK_RIGHT, Action::StepRight);
-    bindKey(SDLK_UP, Action::StepUp);
-    bindKey(SDLK_DOWN, Action::StepDown);
-    
-    // --- Step Volume Control (Shift + Up/Down) ---
-    bindKey(SDLK_UP, true, Action::StepVolumeUp, nullptr);
-    bindKey(SDLK_DOWN, true, Action::StepVolumeDown, nullptr);
-    
-    // --- Brackets for Knobs ---
-    bindKey(SDLK_LEFTBRACKET, Action::KnobA, [](const InputEvent&) { return -1; });
-    bindKey(SDLK_RIGHTBRACKET, Action::KnobA, [](const InputEvent&) { return 1; });
+    // --- Arrow Keys (Knobs) ---
+    bindKey(SDLK_LEFT, Action::KnobA, [](const InputEvent&) { return -1; });
+    bindKey(SDLK_RIGHT, Action::KnobA, [](const InputEvent&) { return 1; });
+    bindKey(SDLK_DOWN, Action::KnobB, [](const InputEvent&) { return -1; });
+    bindKey(SDLK_UP, Action::KnobB, [](const InputEvent&) { return 1; });
     
     // --- File Operations ---
     bindKey(SDLK_l, Action::LoadFile);
     
     // --- Step Editing ---
+    bindKey(SDLK_LEFTBRACKET, Action::StepLeft);
+    bindKey(SDLK_RIGHTBRACKET, Action::StepRight);
     bindKey(SDLK_BACKSPACE, Action::ClearStep);
     
     // --- Pattern Length ---
@@ -139,15 +133,4 @@ void InputMapper::bindKey(int sdlKeycode, bool shift, Action action, ValueMapper
 
 void InputMapper::clearBindings() {
     m_bindings.clear();
-}
-
-void InputMapper::unbindAction(Action action) {
-    // Iterate through bindings and remove those that map to this action
-    for (auto it = m_bindings.begin(); it != m_bindings.end(); ) {
-        if (it->second.action == action) {
-            it = m_bindings.erase(it);
-        } else {
-            ++it;
-        }
-    }
 }

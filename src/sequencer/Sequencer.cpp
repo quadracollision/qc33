@@ -66,8 +66,7 @@ void Sequencer::advanceStep() {
     bool isGap = false;
     
     // Determine pattern context
-    // Determine pattern context
-    if (m_chainLength > 0 && m_chainActive) {
+    if (m_chainLength > 0) {
         // Chain Mode Logic
         int patternIndex = -1;
         if (m_chainPosition < static_cast<int>(m_chain.size())) {
@@ -107,7 +106,7 @@ void Sequencer::advanceStep() {
         m_currentStep = 0;
         
         // Advance chain position if in chain mode
-        if (m_chainLength > 0 && m_chainActive) {
+        if (m_chainLength > 0) {
             m_chainPosition++;
             if (m_chainPosition >= m_chainLength) {
                 m_chainPosition = 0;
@@ -126,101 +125,19 @@ void Sequencer::playStep(const Step& step) {
         float originalFilter = slot.filterCutoff;
         float originalResonance = slot.resonance;
         
-        // Apply parameter locks
         if (note.hasPitchLock) slot.pitch = note.pitchLock;
         if (note.hasVolumeLock) slot.volume = note.volumeLock;
         if (note.hasFilterLock) slot.filterCutoff = note.filterLock;
         if (note.hasResonanceLock) slot.resonance = note.resonanceLock;
         
-        // Apply step effects
-        applyStepEffect(slot, note.effect, note.effectParams);
-        
         // Play
         m_soundBank.playSound(note.soundSlot, note.key, m_audio);
         
-        // Restore original values
+        // Restore
         slot.pitch = originalPitch;
         slot.volume = originalVolume;
         slot.filterCutoff = originalFilter;
         slot.resonance = originalResonance;
-    }
-}
-
-void Sequencer::applyStepEffect(SoundSlot& slot, StepEffect effect, const EffectParams& params) {
-    switch (effect) {
-        case StepEffect::None:
-            // No effect
-            break;
-            
-        case StepEffect::FilterLP:
-            // Low-pass filter - reduce cutoff based on param
-            slot.filterCutoff = params.cutoff;
-            slot.resonance = params.resonance;
-            break;
-            
-        case StepEffect::FilterHP:
-            // High-pass filter effect - boost cutoff 
-            slot.filterCutoff = 1.0f - params.cutoff;  // Inverted for HP
-            slot.resonance = params.resonance;
-            break;
-            
-        case StepEffect::FilterBP:
-            // Band-pass - set both cutoff and resonance
-            slot.filterCutoff = params.cutoff;
-            slot.resonance = std::min(params.resonance + 0.3f, 1.0f);  // Extra resonance for wah
-            break;
-            
-        case StepEffect::PitchUp:
-            // Pitch bend up - increase pitch
-            slot.pitch = std::min(slot.pitch + params.pitchAmount * 0.5f, 1.0f);
-            break;
-            
-        case StepEffect::PitchDown:
-            // Pitch bend down - decrease pitch
-            slot.pitch = std::max(slot.pitch - params.pitchAmount * 0.5f, 0.0f);
-            break;
-            
-        case StepEffect::Vibrato:
-            // Vibrato - slight pitch modulation (simplified: just detune slightly)
-            slot.pitch += (params.vibratoDepth - 0.5f) * 0.1f;
-            break;
-            
-        case StepEffect::Punch:
-            // Punch/distortion - boost volume
-            slot.volume = std::min(slot.volume * (1.0f + params.drive), 1.0f);
-            break;
-            
-        case StepEffect::Fade:
-            // Fade - reduce volume
-            slot.volume *= (1.0f - params.fadeTime * 0.7f);
-            break;
-            
-        case StepEffect::HalfSpeed:
-            // Half speed - lower pitch significantly
-            slot.pitch = std::max(slot.pitch - 0.25f, 0.0f);
-            break;
-            
-        case StepEffect::DoubleSpeed:
-            // Double speed - raise pitch significantly  
-            slot.pitch = std::min(slot.pitch + 0.25f, 1.0f);
-            break;
-            
-        case StepEffect::Reverse:
-            // Reverse playback - TODO: requires audio engine support
-            // For now, just indicate with pitch change
-            slot.pitch = 1.0f - slot.pitch;
-            break;
-            
-        case StepEffect::Delay:
-        case StepEffect::Stutter:
-            // These require more complex processing (retriggering, delay lines)
-            // For now, add some character via filter
-            slot.filterCutoff = std::max(slot.filterCutoff - 0.2f, 0.0f);
-            slot.resonance = std::min(slot.resonance + 0.2f, 1.0f);
-            break;
-            
-        default:
-            break;
     }
 }
 
@@ -285,8 +202,4 @@ void Sequencer::copyPattern(int fromPattern, int toPattern) {
 
 void Sequencer::clearCurrentPattern() {
     m_patterns[m_currentPattern].clear();
-}
-
-void Sequencer::setChainActive(bool active) {
-    m_chainActive = active;
 }

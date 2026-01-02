@@ -10,12 +10,9 @@ public:
     explicit WaveformDisplay(SDL_Renderer* renderer);
     
     // Render waveform with slice markers
-    // Render waveform with slice markers
     void render(const std::vector<int16_t>& samples, 
                 const std::array<float, 17>& slicePoints,
-                const std::array<bool, 17>& sliceThrough,
                 int selectedSlice,
-                float cursorPosition,
                 int x, int y, int width, int height);
     
     // Get slice index from x coordinate (for mouse interaction later)

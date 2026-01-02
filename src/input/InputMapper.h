@@ -49,12 +49,6 @@ public:
      */
     void clearBindings();
     
-    /**
-     * Remove all bindings that map to a specific action.
-     * Used when rebinding keys to prevent old keys from still triggering the action.
-     */
-    void unbindAction(Action action);
-    
     // TODO: Add save/load bindings to/from JSON
 
 private:

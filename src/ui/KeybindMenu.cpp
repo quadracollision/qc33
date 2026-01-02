@@ -29,7 +29,6 @@ void KeybindMenu::buildBindingList() {
         Action::ToggleSliceEdit,
         Action::ResetSlices,
         Action::AddSlice,
-        Action::ToggleSliceThrough,
         Action::EnterSoundMode,
         Action::EnterPatternMode,
         Action::EnterBPMMode,
@@ -56,7 +55,6 @@ void KeybindMenu::buildBindingList() {
         {Action::ToggleSliceEdit, SDLK_e},
         {Action::ResetSlices, SDLK_r},
         {Action::AddSlice, SDLK_t},
-        {Action::ToggleSliceThrough, SDLK_f}, // F used for Cycle FX usually, but context dependent
         {Action::EnterSoundMode, SDLK_a},
         {Action::EnterPatternMode, SDLK_s},
         {Action::EnterBPMMode, SDLK_d},
@@ -133,9 +131,6 @@ void KeybindMenu::rebindSelected(int newKey) {
     
     // Update the actual mapper
     if (m_mapper) {
-        // First remove all existing bindings for this action (so old key doesn't work)
-        m_mapper->unbindAction(entry.action);
-        // Then bind the new key
         m_mapper->bindKey(newKey, entry.action);
     }
 }
@@ -203,6 +198,11 @@ void KeybindMenu::render() {
             drawText(MENU_X + 380, startY + (MAX_VISIBLE_ROWS - 1) * ROW_HEIGHT, "\\/");
         }
     }
+    
+    // Instructions at bottom
+    int instrY = startY + MAX_VISIBLE_ROWS * ROW_HEIGHT + 10;
+    SDL_SetRenderDrawColor(m_renderer, m_dimColor.r, m_dimColor.g, m_dimColor.b, 255);
+    drawText(MENU_X, instrY, "UP/DOWN-SELECT ENTER-REBIND ESC-CLOSE");
 }
 
 const char* KeybindMenu::getActionName(Action action) {
@@ -221,9 +221,8 @@ const char* KeybindMenu::getActionName(Action action) {
         case Action::ToggleChainMode: return "CHAIN MODE";
         case Action::ToggleSoundBank: return "SOUND BANK";
         case Action::ToggleSliceEdit: return "SLICE EDIT";
-        case Action::ResetSlices: return "SLICE BY TRANSIENT";
+        case Action::ResetSlices: return "RESET SLICES";
         case Action::AddSlice: return "ADD SLICE";
-        case Action::ToggleSliceThrough: return "THROUGH MODE";
         case Action::EnterSoundMode: return "SOUND SELECT";
         case Action::EnterPatternMode: return "PATTERN SELECT";
         case Action::EnterBPMMode: return "BPM ENTRY";
@@ -366,46 +365,11 @@ void KeybindMenu::drawText(int x, int y, const char* text) {
                 drawRect(cx, y, 12, 3); drawRect(cx, y+12, 12, 3);
                 drawRect(cx+6, y+3, 3, 3); drawRect(cx+3, y+6, 3, 3); drawRect(cx, y+9, 3, 3);
                 break;
-            case '0':
-                drawRect(cx, y, 3, 15); drawRect(cx+9, y, 3, 15);
-                drawRect(cx, y, 12, 3); drawRect(cx, y+12, 12, 3);
-                break;
-            case '1':
-                drawRect(cx+4, y, 3, 15);
-                break;
-            case '2':
-                drawRect(cx, y, 12, 3); drawRect(cx+9, y, 3, 9);
-                drawRect(cx, y+6, 12, 3);
-                drawRect(cx, y+6, 3, 9); drawRect(cx, y+12, 12, 3);
-                break;
-            case '3':
-                drawRect(cx, y, 12, 3); drawRect(cx, y+6, 12, 3); drawRect(cx, y+12, 12, 3);
-                drawRect(cx+9, y, 3, 15);
-                break;
-            case '4':
-                drawRect(cx, y, 3, 9); drawRect(cx, y+6, 12, 3);
-                drawRect(cx+9, y, 3, 15);
-                break;
-            case '5':
-                drawRect(cx, y, 12, 3); drawRect(cx, y, 3, 9);
-                drawRect(cx, y+6, 12, 3);
-                drawRect(cx+9, y+6, 3, 9); drawRect(cx, y+12, 12, 3);
-                break;
-            case '6':
-                drawRect(cx, y, 12, 3); drawRect(cx, y, 3, 15);
-                drawRect(cx, y+6, 12, 3); drawRect(cx, y+12, 12, 3);
-                drawRect(cx+9, y+6, 3, 9);
-                break;
-            case '7':
-                drawRect(cx, y, 12, 3); drawRect(cx+9, y, 3, 15);
-                break;
-            case '8':
-                drawRect(cx, y, 3, 15); drawRect(cx+9, y, 3, 15);
-                drawRect(cx, y, 12, 3); drawRect(cx, y+6, 12, 3); drawRect(cx, y+12, 12, 3);
-                break;
-            case '9':
-                drawRect(cx, y, 3, 9); drawRect(cx+9, y, 3, 15);
-                drawRect(cx, y, 12, 3); drawRect(cx, y+6, 12, 3); drawRect(cx, y+12, 12, 3);
+            case '0': case '1': case '2': case '3': case '4':
+            case '5': case '6': case '7': case '8': case '9':
+                // Simple digit representation
+                drawRect(cx, y, 10, 3); drawRect(cx, y+12, 10, 3);
+                drawRect(cx, y, 3, 15); drawRect(cx+7, y, 3, 15);
                 break;
             case ' ':
                 // Space - do nothing

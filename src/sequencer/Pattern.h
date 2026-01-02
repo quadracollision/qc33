@@ -2,14 +2,12 @@
 
 #include <array>
 #include <vector>
-#include "StepEffect.h"
 
 // A single note event (sound + key)
 struct Note {
     int soundSlot = 0;
     int key = 1;        // 1-16
-    StepEffect effect = StepEffect::None;  // Step effect for this note
-    EffectParams effectParams;             // Parameters for the effect
+    int effectId = -1;  // -1 = no effect
     
     // Parameter locks
     bool hasPitchLock = false;
@@ -34,14 +32,6 @@ struct Step {
     void addNote(int soundSlot, int key);
     void removeSound(int soundSlot);
     void clear() { notes.clear(); }
-    
-    // Effect helpers for per-instrument effects
-    void setEffectForSound(int soundSlot, StepEffect effect, const EffectParams& params);
-    void setEffectForSound(int soundSlot, StepEffect effect);  // Use default params
-    StepEffect getEffectForSound(int soundSlot) const;
-    EffectParams* getEffectParamsForSound(int soundSlot);  // Returns nullptr if no note
-    const EffectParams* getEffectParamsForSound(int soundSlot) const;
-    bool hasAnyEffect() const;
 };
 
 struct Pattern {

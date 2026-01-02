@@ -13,7 +13,6 @@ int main(int argc, char* argv[]) {
     }
 
     std::cout << "QC-33" << std::endl;
-
     std::cout << "==============" << std::endl;
     std::cout << "Keys 1-9,0,Q-T: Play sounds" << std::endl;
     std::cout << "A + key: Select sound" << std::endl;

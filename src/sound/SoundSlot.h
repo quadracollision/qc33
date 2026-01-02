@@ -26,8 +26,7 @@ struct SoundSlot {
     // Drum mode: slice points (as fractions of total length)
     std::array<float, 17> slicePoints;  // 17 points for up to 16 slices
     int numSlices = 0;  // Number of active slices (0 = no slicing, full sample plays)
-    std::array<bool, 17> sliceThrough; // Through mode for each slice (plays to end of sample)
-
+    
     SoundSlot();
     
     // Get actual pitch multiplier
@@ -45,10 +44,6 @@ struct SoundSlot {
     // Manual slice management
     void addSliceAt(float position);  // Add a slice at position (0.0-1.0)
     void clearSlices();               // Remove all slices
-    
-    // Through mode management
-    void setSliceThrough(int index, bool through);
-    bool getSliceThrough(int index) const;
     
     bool isEmpty() const { return samples.empty(); }
     float getDurationSeconds() const;

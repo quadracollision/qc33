@@ -150,6 +150,11 @@ void AudioDeviceMenu::render() {
             drawText(MENU_X + 400, startY + (MAX_VISIBLE_ROWS - 1) * ROW_HEIGHT, "\\/");
         }
     }
+    
+    // Instructions at bottom
+    int instrY = startY + MAX_VISIBLE_ROWS * ROW_HEIGHT + 15;
+    SDL_SetRenderDrawColor(m_renderer, m_dimColor.r, m_dimColor.g, m_dimColor.b, 255);
+    drawText(MENU_X, instrY, "UP/DOWN-SELECT ENTER-APPLY ESC-CLOSE");
 }
 
 void AudioDeviceMenu::drawText(int x, int y, const char* text) {
@@ -268,46 +273,10 @@ void AudioDeviceMenu::drawText(int x, int y, const char* text) {
                 drawRect(cx, y, 12, 3); drawRect(cx, y+12, 12, 3);
                 drawRect(cx+6, y+3, 3, 3); drawRect(cx+3, y+6, 3, 3); drawRect(cx, y+9, 3, 3);
                 break;
-            case '0':
-                drawRect(cx, y, 3, 15); drawRect(cx+9, y, 3, 15);
-                drawRect(cx, y, 12, 3); drawRect(cx, y+12, 12, 3);
-                break;
-            case '1':
-                drawRect(cx+4, y, 3, 15);
-                break;
-            case '2':
-                drawRect(cx, y, 12, 3); drawRect(cx+9, y, 3, 9);
-                drawRect(cx, y+6, 12, 3);
-                drawRect(cx, y+6, 3, 9); drawRect(cx, y+12, 12, 3);
-                break;
-            case '3':
-                drawRect(cx, y, 12, 3); drawRect(cx, y+6, 12, 3); drawRect(cx, y+12, 12, 3);
-                drawRect(cx+9, y, 3, 15);
-                break;
-            case '4':
-                drawRect(cx, y, 3, 9); drawRect(cx, y+6, 12, 3);
-                drawRect(cx+9, y, 3, 15);
-                break;
-            case '5':
-                drawRect(cx, y, 12, 3); drawRect(cx, y, 3, 9);
-                drawRect(cx, y+6, 12, 3);
-                drawRect(cx+9, y+6, 3, 9); drawRect(cx, y+12, 12, 3);
-                break;
-            case '6':
-                drawRect(cx, y, 12, 3); drawRect(cx, y, 3, 15);
-                drawRect(cx, y+6, 12, 3); drawRect(cx, y+12, 12, 3);
-                drawRect(cx+9, y+6, 3, 9);
-                break;
-            case '7':
-                drawRect(cx, y, 12, 3); drawRect(cx+9, y, 3, 15);
-                break;
-            case '8':
-                drawRect(cx, y, 3, 15); drawRect(cx+9, y, 3, 15);
-                drawRect(cx, y, 12, 3); drawRect(cx, y+6, 12, 3); drawRect(cx, y+12, 12, 3);
-                break;
-            case '9':
-                drawRect(cx, y, 3, 9); drawRect(cx+9, y, 3, 15);
-                drawRect(cx, y, 12, 3); drawRect(cx, y+6, 12, 3); drawRect(cx, y+12, 12, 3);
+            case '0': case '1': case '2': case '3': case '4':
+            case '5': case '6': case '7': case '8': case '9':
+                drawRect(cx, y, 10, 3); drawRect(cx, y+12, 10, 3);
+                drawRect(cx, y, 3, 15); drawRect(cx+7, y, 3, 15);
                 break;
             case ' ':
                 break;

@@ -37,57 +37,6 @@ void Step::removeSound(int soundSlot) {
     );
 }
 
-void Step::setEffectForSound(int soundSlot, StepEffect effect, const EffectParams& params) {
-    for (auto& note : notes) {
-        if (note.soundSlot == soundSlot) {
-            note.effect = effect;
-            note.effectParams = params;
-            return;
-        }
-    }
-}
-
-void Step::setEffectForSound(int soundSlot, StepEffect effect) {
-    // Use default params for the effect type
-    setEffectForSound(soundSlot, effect, EffectParams::defaultsFor(effect));
-}
-
-StepEffect Step::getEffectForSound(int soundSlot) const {
-    for (const auto& note : notes) {
-        if (note.soundSlot == soundSlot) {
-            return note.effect;
-        }
-    }
-    return StepEffect::None;
-}
-
-EffectParams* Step::getEffectParamsForSound(int soundSlot) {
-    for (auto& note : notes) {
-        if (note.soundSlot == soundSlot) {
-            return &note.effectParams;
-        }
-    }
-    return nullptr;
-}
-
-const EffectParams* Step::getEffectParamsForSound(int soundSlot) const {
-    for (const auto& note : notes) {
-        if (note.soundSlot == soundSlot) {
-            return &note.effectParams;
-        }
-    }
-    return nullptr;
-}
-
-bool Step::hasAnyEffect() const {
-    for (const auto& note : notes) {
-        if (note.effect != StepEffect::None) {
-            return true;
-        }
-    }
-    return false;
-}
-
 // Pattern methods
 void Pattern::clear() {
     for (auto& step : steps) {

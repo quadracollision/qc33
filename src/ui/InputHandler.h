@@ -2,9 +2,6 @@
 
 #include <SDL2/SDL.h>
 
-// Forward declaration
-class InputMapper;
-
 struct InputAction {
     enum class Type {
         None,
@@ -36,8 +33,6 @@ struct InputAction {
         ToggleSliceEdit,
         ResetSlices,
         AddSlice,
-        // Step effects mode
-        ToggleEffectsMode,
         // Numeric entry modes
         EnterSoundMode,    // A key - enter sound selection mode
         EnterPatternMode,  // S key - enter pattern selection mode
@@ -55,12 +50,6 @@ class InputHandler {
 public:
     InputHandler();
     
-    /**
-     * Set the InputMapper for configurable key bindings.
-     * If null, falls back to hardcoded defaults.
-     */
-    void setMapper(InputMapper* mapper) { m_mapper = mapper; }
-    
     InputAction handleEvent(const SDL_Event& event);
     
     // Key holding states for modifier combos
@@ -74,8 +63,6 @@ public:
 private:
     int keyToNumber(SDL_Keycode key);  // Returns 1-16 or 0 if not a number key
     
-    InputMapper* m_mapper = nullptr;
-    
     bool m_soundHeld = false;    // A key
     bool m_patternHeld = false;  // S key
     bool m_recordHeld = false;   // X key
@@ -85,4 +72,3 @@ private:
     
     int m_pendingRecordSlot = -1;
 };
-

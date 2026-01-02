@@ -1,6 +1,5 @@
 #include "Application.h"
 #include "sound/WavLoader.h"
-#include "sequencer/StepEffect.h"
 #include <iostream>
 #include <algorithm>
 
@@ -56,9 +55,6 @@ bool Application::init() {
         return false;
     }
     
-    // Connect InputHandler to the mapper for configurable bindings
-    m_input->setMapper(&m_inputManager->getMapper());
-    
     // Initialize keybind menu
     m_keybindMenu = std::make_unique<KeybindMenu>(m_renderer);
     m_keybindMenu->setMapper(&m_inputManager->getMapper());
@@ -66,151 +62,6 @@ bool Application::init() {
     // Initialize audio device menu
     m_audioDeviceMenu = std::make_unique<AudioDeviceMenu>(m_renderer);
     m_audioDeviceMenu->setAudioEngine(m_audio.get());
-
-    // Initialize file browser
-    m_fileBrowser = std::make_unique<FileBrowser>(m_renderer);
-    m_fileBrowser->setCallback([this](const std::string& path) {
-        switch (m_fileBrowserMode) {
-            case FileBrowserMode::LoadSample: {
-                int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-                auto wavData = WavLoader::load(path);
-                if (wavData.valid) {
-                    m_soundBank->setSound(slotIndex, std::move(wavData.samples));
-                    std::string filename = std::filesystem::path(path).filename().string();
-                    m_soundBank->getSound(slotIndex).filename = filename;
-                    std::cout << "Loaded " << filename << " to slot " << (m_selectedSound + 1) << std::endl;
-                }
-                break;
-            }
-            case FileBrowserMode::LoadProject: {
-                // Check if path ends with .qc44 extension
-                if (path.size() >= 5 && path.substr(path.size() - 5) == ".qc44") {
-                    if (ProjectSerializer::loadProject(path, *m_soundBank, *m_sequencer, 
-                                                       m_currentScale, m_octaveOffset)) {
-                        m_currentProjectPath = path;
-                        std::cout << "Project loaded successfully!" << std::endl;
-                    } else {
-                        std::cout << "Failed to load project!" << std::endl;
-                    }
-                } else {
-                    std::cout << "Please select a .qc44 file" << std::endl;
-                }
-                break;
-            }
-            case FileBrowserMode::SaveProject: {
-                // When saving, we use the path as directory and generate filename
-                std::string savePath = path;
-                // If path doesn't end with .qc44, append default name
-                if (savePath.size() < 5 || savePath.substr(savePath.size() - 5) != ".qc44") {
-                    // If it's a directory or file without .qc44, create a default filename
-                    if (std::filesystem::is_directory(savePath)) {
-                        savePath += "/project.qc44";
-                    } else {
-                        savePath += ".qc44";
-                    }
-                }
-                if (ProjectSerializer::saveProject(savePath, *m_soundBank, *m_sequencer,
-                                                   m_currentScale, m_octaveOffset)) {
-                    m_currentProjectPath = savePath;
-                    std::cout << "Project saved to " << savePath << std::endl;
-                } else {
-                    std::cout << "Failed to save project!" << std::endl;
-                }
-                break;
-            }
-        }
-    });
-
-    // Initialize effects menu - when effect is selected, open params menu
-    m_effectsMenu = std::make_unique<EffectsMenu>(m_renderer);
-    m_effectsMenu->setCallback([this](StepEffect effect) {
-        if (effect == StepEffect::None) {
-            // Clear effect immediately, no params needed
-            int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-            auto& pattern = m_sequencer->getPattern(m_selectedPattern);
-            pattern.steps[m_editStep].setEffectForSound(slotIndex, StepEffect::None);
-            std::cout << "Step[" << m_editStep << "] Effect CLEARED" << std::endl;
-        } else {
-            // Open params menu to configure the effect
-            int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-            auto& pattern = m_sequencer->getPattern(m_selectedPattern);
-            
-            // Get existing params if this step already has this effect, else use defaults
-            const EffectParams* existingParams = pattern.steps[m_editStep].getEffectParamsForSound(slotIndex);
-            EffectParams params;
-            if (existingParams && pattern.steps[m_editStep].getEffectForSound(slotIndex) == effect) {
-                params = *existingParams;
-            } else {
-                params = EffectParams::defaultsFor(effect);
-            }
-            
-            m_effectParamsMenu->show(effect, params);
-        }
-    });
-
-    // Initialize effect params menu - when params are confirmed, save to step
-    m_effectParamsMenu = std::make_unique<EffectParamsMenu>(m_renderer);
-    m_effectParamsMenu->setCallback([this](StepEffect effect, const EffectParams& params) {
-        int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-        auto& pattern = m_sequencer->getPattern(m_selectedPattern);
-        pattern.steps[m_editStep].setEffectForSound(slotIndex, effect, params);
-        m_effectsMode = false;
-        std::cout << "Step[" << m_editStep << "] " << getEffectName(effect) 
-                  << " applied with params for Sound " << (m_selectedSound + 1) << std::endl;
-    });
-
-    // Initialize main menu (Escape menu)
-    m_mainMenu = std::make_unique<MainMenu>(m_renderer);
-    m_mainMenu->setCallback([this](MainMenu::MenuOption option) {
-        switch (option) {
-            case MainMenu::MenuOption::AudioDevices:
-                m_audioDeviceMenu->show();
-                break;
-            case MainMenu::MenuOption::KeyMappings:
-                m_keybindMenu->show();
-                break;
-            case MainMenu::MenuOption::ScaleSettings:
-                m_scaleMenu->show(m_currentScale, m_octaveOffset);
-                break;
-            case MainMenu::MenuOption::SaveProject: {
-                // Auto-save with sequential numbering
-                std::string projectsDir = std::string(getenv("HOME")) + "/QC33_Projects";
-                std::filesystem::create_directories(projectsDir);
-                
-                // Find next available number
-                int nextNum = 1;
-                while (std::filesystem::exists(projectsDir + "/" + std::to_string(nextNum) + ".qc44")) {
-                    nextNum++;
-                }
-                
-                std::string savePath = projectsDir + "/" + std::to_string(nextNum) + ".qc44";
-                if (ProjectSerializer::saveProject(savePath, *m_soundBank, *m_sequencer,
-                                                   m_currentScale, m_octaveOffset)) {
-                    m_currentProjectPath = savePath;
-                    std::cout << "Project saved to " << savePath << std::endl;
-                } else {
-                    std::cout << "Failed to save project!" << std::endl;
-                }
-                break;
-            }
-            case MainMenu::MenuOption::LoadProject:
-                m_fileBrowserMode = FileBrowserMode::LoadProject;
-                m_fileBrowser->setFilter(".qc44");
-                m_fileBrowser->show();
-                break;
-            default:
-                break;
-        }
-    });
-
-    // Initialize scale menu
-    m_scaleMenu = std::make_unique<ScaleMenu>(m_renderer);
-    m_scaleMenu->setCallback([this](Scale scale, int octave) {
-        m_currentScale = scale;
-        m_octaveOffset = octave;
-        std::cout << "Scale settings updated: " << getScaleName(scale) 
-                  << ", Octave offset: " << octave << std::endl;
-    });
 
     m_running = true;
     return true;
@@ -242,21 +93,15 @@ void Application::handleEvents() {
             return;
         }
         
-        // Toggle main menu with Escape (when no sub-menus are open)
-        if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE && !event.key.repeat) {
-            // Only toggle main menu if no other overlays are active
-            if (!m_keybindMenu->isVisible() && !m_audioDeviceMenu->isVisible() && 
-                !m_fileBrowser->isVisible() && !m_effectsMenu->isVisible() && 
-                !m_effectParamsMenu->isVisible() && !m_scaleMenu->isVisible() &&
-                !m_sliceEditMode && m_inputMode == InputMode::None) {
-                m_mainMenu->toggle();
-                continue;
-            }
+        // Toggle keybind menu with Tab
+        if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_TAB && !event.key.repeat) {
+            m_keybindMenu->toggle();
+            continue;
         }
         
-        // If main menu is open, let it handle input
-        if (m_mainMenu && m_mainMenu->isVisible()) {
-            m_mainMenu->handleInput(event);
+        // Toggle audio device menu with backtick (`)
+        if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_BACKQUOTE && !event.key.repeat) {
+            m_audioDeviceMenu->toggle();
             continue;
         }
         
@@ -272,38 +117,6 @@ void Application::handleEvents() {
             continue;
         }
 
-        // If file browser is open, let it handle input
-        if (m_fileBrowser && m_fileBrowser->isVisible()) {
-            m_fileBrowser->handleInput(event);
-            continue;
-        }
-
-        // If effects menu is open, let it handle input
-        if (m_effectsMenu && m_effectsMenu->isVisible()) {
-            m_effectsMenu->handleInput(event);
-            continue;
-        }
-
-        // If effect params menu is open, let it handle input
-        if (m_effectParamsMenu && m_effectParamsMenu->isVisible()) {
-            m_effectParamsMenu->handleInput(event);
-            continue;
-        }
-
-        // If scale menu is open, let it handle input
-        if (m_scaleMenu && m_scaleMenu->isVisible()) {
-            m_scaleMenu->handleInput(event);
-            continue;
-        }
-
-        // Tab in write mode opens scale/octave menu
-        if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_TAB && !event.key.repeat) {
-            if (m_writeMode && !m_chainMode && !m_sliceEditMode) {
-                m_scaleMenu->show(m_currentScale, m_octaveOffset);
-                continue;
-            }
-        }
-
         // Feed events to the new InputManager
         m_inputManager->feedSDLEvent(event);
         
@@ -316,57 +129,25 @@ void Application::handleEvents() {
                 
             case InputAction::Type::PlayKey: {
                 int key = action.value;
-                
-                if (m_sliceEditMode) {
-                    // In Slice Edit Mode: Play the specific slice corresponding to the key
-                    // Key 1 = Slice 1 (index 0), etc.
-                    m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, key, *m_audio);
-                    // Also select that slice for editing?
-                    if (key >= 1 && key <= 16) {
-                         m_selectedSlice = key - 1;
-                    }
-                    break; 
-                }
-
                 if (m_chainMode) {
                     // Chain Write Mode: Place selected pattern into chain slot
                     m_sequencer->setChainSlot(key - 1, m_selectedPattern);
                     std::cout << "Chain[" << (key-1) << "] = Pattern " << (m_selectedPattern + 1) << std::endl;
                 } else if (m_writeMode && m_sequencer->isPlaying()) {
                     // Real-time record step during playback
-                    // Apply scale mapping for melodic pads
-                    int mappedKey = (m_currentBank == 0) ? 
-                        mapKeyToSemitone(key, m_currentScale, m_octaveOffset) : key;
-                    m_sequencer->recordStep(m_selectedSound, mappedKey);
+                    m_sequencer->recordStep(m_selectedSound, key);
                 } else if (m_writeMode && !m_sequencer->isPlaying()) {
                     // Step edit mode: add sound to current edit step
                     int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
                     auto& pattern = m_sequencer->getPattern(m_selectedPattern);
-                    
-                    // Apply scale mapping for melodic pads
-                    int mappedKey = (m_currentBank == 0) ? 
-                        mapKeyToSemitone(key, m_currentScale, m_octaveOffset) : key;
-                    pattern.setStep(m_editStep, slotIndex, mappedKey);
-                    
-                    std::cout << "Step[" << m_editStep << "] Set Sound " << (key) 
-                              << " (mapped: " << mappedKey << ")" << std::endl;
-
-                    // Auto-advance to next step, BUT stop at the end of the pattern
-                    // This allows editing the last step without jumping back to start
-                    if (m_editStep < pattern.length - 1) {
-                         m_editStep++;
-                    }
-                    
-                    // Preview the sound (use mapped key for preview too)
-                    m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, mappedKey, *m_audio);
+                    pattern.setStep(m_editStep, slotIndex, key);
+                    // Auto-advance to next step, wrapping at pattern length
+                    m_editStep = (m_editStep + 1) % pattern.length;
+                    // Preview the sound
+                    m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, key, *m_audio);
                 } else {
                     // Play sound directly
-                    // Apply scale mapping for melodic pads if in Melodic bank (Bank 0)
-                    int mappedKey = key;
-                    if (m_currentBank == 0) {
-                        mappedKey = mapKeyToSemitone(key, m_currentScale, m_octaveOffset);
-                    }
-                    m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, mappedKey, *m_audio);
+                    m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, key, *m_audio);
                 }
                 break;
             }
@@ -412,72 +193,42 @@ void Application::handleEvents() {
                 if (m_inputMode != InputMode::None) {
                     // In entry mode: use for numeric input
                     handleNumericInput(action.value);
-                } else if (action.value >= 0 && action.value <= 9) {
-                    // Not in entry mode: digits 0-9 trigger sounds/chain
-                    // Digit 0 maps to key 10, digits 1-9 map to keys 1-9
-                    int key = (action.value == 0) ? 10 : action.value;
+                } else if (action.value >= 1 && action.value <= 9) {
+                    // Not in entry mode: digits 1-9 trigger sounds/chain
+                    int key = action.value;  // 1-9 maps to keys 1-9
                     if (m_chainMode) {
                         m_sequencer->setChainSlot(key - 1, m_selectedPattern);
                         std::cout << "Chain[" << (key-1) << "] = Pattern " << (m_selectedPattern + 1) << std::endl;
                     } else if (m_writeMode && m_sequencer->isPlaying()) {
-                        // Apply scale mapping for melodic pads
-                        int mappedKey = (m_currentBank == 0) ? 
-                            mapKeyToSemitone(key, m_currentScale, m_octaveOffset) : key;
-                        m_sequencer->recordStep(m_selectedSound, mappedKey);
+                        m_sequencer->recordStep(m_selectedSound, key);
                     } else if (m_writeMode && !m_sequencer->isPlaying()) {
                         int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
                         auto& pattern = m_sequencer->getPattern(m_selectedPattern);
-                        
-                        // Apply scale mapping for melodic pads
-                        int mappedKey = (m_currentBank == 0) ? 
-                            mapKeyToSemitone(key, m_currentScale, m_octaveOffset) : key;
-                        pattern.setStep(m_editStep, slotIndex, mappedKey);
-                        
-                        std::cout << "Step[" << m_editStep << "] Set Sound " << (key)
-                                  << " (mapped: " << mappedKey << ")" << std::endl;
-
-                        // Auto-advance to next step, BUT stop at the end of the pattern
-                        if (m_editStep < pattern.length - 1) {
-                            m_editStep++;
-                        }
-                        
-                        // Preview with mapped key
-                        m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, mappedKey, *m_audio);
+                        pattern.setStep(m_editStep, slotIndex, key);
+                        m_editStep = (m_editStep + 1) % pattern.length;
+                        m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, key, *m_audio);
                     } else {
-                        // Apply scale mapping for melodic pads if in Melodic bank (Bank 0)
-                        int mappedKey = key;
-                        if (m_currentBank == 0) {
-                            mappedKey = mapKeyToSemitone(key, m_currentScale, m_octaveOffset);
-                        }
-                        m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, mappedKey, *m_audio);
+                        m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, key, *m_audio);
                     }
                 }
+                // digit 0 does nothing when not in entry mode
                 break;
                 
             case InputAction::Type::CancelEntry:
                 m_inputMode = InputMode::None;
                 m_entryBuffer.clear();
                 std::cout << "Entry cancelled" << std::endl;
-                
-                // Also exit slice edit mode if active
-                if (m_sliceEditMode) {
-                    m_sliceEditMode = false;
-                    std::cout << "Slice edit mode OFF" << std::endl;
-                }
                 break;
                 
             case InputAction::Type::TogglePlay:
-                if (m_sliceEditMode) break; // Block
                 m_sequencer->togglePlay();
                 break;
                 
             case InputAction::Type::ToggleWrite:
-                if (m_sliceEditMode) break; // Block
                 m_writeMode = !m_writeMode;
                 break;
                 
             case InputAction::Type::ToggleRecord:
-                if (m_sliceEditMode) break; // Block
                 m_recording = action.value;
                 if (m_recording) {
                     m_audio->startRecording();
@@ -488,44 +239,29 @@ void Application::handleEvents() {
                 break;
                 
             case InputAction::Type::CycleFX:
-                if (m_sliceEditMode) {
-                     // In slice mode, F (CycleFX) works as ToggleSliceThrough
-                     int slotIdx = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-                     auto& slot = m_soundBank->getSound(slotIdx);
-                     bool current = slot.getSliceThrough(m_selectedSlice);
-                     slot.setSliceThrough(m_selectedSlice, !current);
-                     std::cout << "Slice " << (m_selectedSlice + 1) << " Through: " << (!current ? "ON" : "OFF") << std::endl;
-                } else if (m_writeMode && !m_chainMode) {
-                    // In write mode, F opens the effects menu for the current step
-                    int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-                    auto& pattern = m_sequencer->getPattern(m_selectedPattern);
-                    StepEffect currentEffect = pattern.steps[m_editStep].getEffectForSound(slotIndex);
-                    m_effectsMenu->show(currentEffect);
-                    m_effectsMode = true;
-                    std::cout << "Effects Menu opened for Step " << m_editStep << std::endl;
-                } else {
-                    m_fxPage = (m_fxPage + 1) % 3;
-                }
+                m_fxPage = (m_fxPage + 1) % 3;
                 break;
                 
-                
             case InputAction::Type::LoadFile: {
-                if (m_sliceEditMode) break; // Block
-                
-                if (m_fileBrowser) {
-                    m_fileBrowserMode = FileBrowserMode::LoadSample;  // Reset mode for sample loading
-                    m_fileBrowser->setFilter(".wav");  // Show .wav files for sample loading
-                    m_fileBrowser->show();
+                int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
+                std::string filepath = WavLoader::openFileDialog("Load sample to slot " + std::to_string(m_selectedSound + 1));
+                if (!filepath.empty()) {
+                    auto wavData = WavLoader::load(filepath);
+                    if (wavData.valid) {
+                        m_soundBank->setSound(slotIndex, std::move(wavData.samples));
+                        // Extract just the filename from the path
+                        size_t lastSlash = filepath.find_last_of("/\\");
+                        std::string filename = (lastSlash != std::string::npos) ? 
+                            filepath.substr(lastSlash + 1) : filepath;
+                        m_soundBank->getSound(slotIndex).filename = filename;
+                        std::cout << "Loaded " << filename << " to slot " << (m_selectedSound + 1) << std::endl;
+                    }
                 }
                 break;
             }
             
             case InputAction::Type::StepLeft: {
-                if (m_sliceEditMode) {
-                    // Navigate waveform cursor
-                    m_sliceCursor -= 0.01f;
-                    m_sliceCursor = std::clamp(m_sliceCursor, 0.01f, 0.99f);
-                } else if (m_chainMode) {
+                if (m_chainMode) {
                     // Chain mode: navigate chain cursor left
                     int chainLen = m_sequencer->getChainLength();
                     if (chainLen > 0) {
@@ -545,11 +281,7 @@ void Application::handleEvents() {
             }
                 
             case InputAction::Type::StepRight: {
-                if (m_sliceEditMode) {
-                    // Navigate waveform cursor
-                    m_sliceCursor += 0.01f;
-                    m_sliceCursor = std::clamp(m_sliceCursor, 0.01f, 0.99f);
-                } else if (m_chainMode) {
+                if (m_chainMode) {
                     // Chain mode: navigate chain cursor right
                     int chainLen = m_sequencer->getChainLength();
                     if (chainLen > 0) {
@@ -569,7 +301,6 @@ void Application::handleEvents() {
             }
             
             case InputAction::Type::StepUp: {
-                if (m_sliceEditMode) break; // Block
                 if (m_chainMode) {
                     // Chain mode: navigate up one row (16 slots)
                     int chainLen = m_sequencer->getChainLength();
@@ -621,7 +352,6 @@ void Application::handleEvents() {
             }
             
             case InputAction::Type::StepDown: {
-                if (m_sliceEditMode) break; // Block
                 if (m_chainMode) {
                     // Chain mode: navigate down one row (16 slots)
                     int chainLen = m_sequencer->getChainLength();
@@ -670,17 +400,14 @@ void Application::handleEvents() {
             }
                 
             case InputAction::Type::ClearStep:
-                if (m_sliceEditMode) break; // Block
                 if (m_chainMode) {
                     m_sequencer->setChainSlot(m_chainEditStep, -1);
                 } else {
-                    int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-                    m_sequencer->getPattern(m_selectedPattern).clearSoundFromStep(m_editStep, slotIndex);
+                    m_sequencer->getPattern(m_selectedPattern).clearStep(m_editStep);
                 }
                 break;
                 
             case InputAction::Type::PatternLengthUp:
-                if (m_sliceEditMode) break; // Block
                 if (m_chainMode) {
                     m_sequencer->extendChain();
                 } else if (m_writeMode) {
@@ -721,9 +448,7 @@ void Application::handleEvents() {
                 break;
                 
             case InputAction::Type::ToggleChainMode:
-                if (m_sliceEditMode) break; // Block
                 m_chainMode = !m_chainMode;
-                m_sequencer->setChainActive(m_chainMode);
                 if (m_chainMode && m_sequencer->getChainLength() == 0) {
                     // Initialize chain with default length of 16 when first entering chain mode
                     m_sequencer->setChainLength(16);
@@ -763,26 +488,15 @@ void Application::handleEvents() {
                 
             case InputAction::Type::ResetSlices:
                 if (m_sliceEditMode) {
-                    int slotIdx = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-                    auto& slot = m_soundBank->getSound(slotIdx);
-                    
-                    // Logic: If slices exist, clear them. If no slices, auto-slice.
-                    if (slot.numSlices > 0) {
-                        slot.clearSlices();
-                        m_selectedSlice = 0;
-                        std::cout << "Cleared all slices" << std::endl;
-                    } else {
-                        slot.autoSlice();
-                        m_selectedSlice = 0;  // Reset selection
-                        std::cout << "Auto-sliced using transient detection" << std::endl;
-                    }
+                    m_soundBank->getSound(m_selectedSound).autoSlice();
+                    m_selectedSlice = 0;  // Reset selection
+                    std::cout << "Auto-sliced using transient detection" << std::endl;
                 }
                 break;
                 
             case InputAction::Type::AddSlice:
                 if (m_sliceEditMode) {
-                    int slotIdx = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-                    auto& slot = m_soundBank->getSound(slotIdx);
+                    auto& slot = m_soundBank->getSound(m_selectedSound);
                     // Add a slice at the current cursor position
                     slot.addSliceAt(m_sliceCursor);
                     std::cout << "Added slice at " << m_sliceCursor << " (total: " << slot.numSlices << ")" << std::endl;
@@ -812,33 +526,11 @@ void Application::handleEvents() {
         }
     }
 
-    // Brace removed
-    
     // Process actions from the new InputManager (Keybind support)
     auto newActions = m_inputManager->poll();
     for (const auto& actionEvent : newActions) {
-        // Handle explicit ToggleSliceThrough action (separately from CycleFX)
-        if (actionEvent.action == Action::ToggleSliceThrough) {
-             if (m_sliceEditMode) {
-                 int slotIdx = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-                 auto& slot = m_soundBank->getSound(slotIdx);
-                 bool current = slot.getSliceThrough(m_selectedSlice);
-                 slot.setSliceThrough(m_selectedSlice, !current);
-                 std::cout << "Slice " << (m_selectedSlice + 1) << " Through: " << (!current ? "ON" : "OFF") << std::endl;
-             }
-        }
-        
-        // Blocking logic within loop if needed, but here we just handle specific new actions
-        // Legacy loop above handles most, we should eventually migrate all here.
-        // For now, checking if we need to block other new input manager actions?
-        // Currently only ChainInsert and ToggleSliceThrough are generated here.
-        
-        if (!m_sliceEditMode && actionEvent.action == Action::ChainInsert) {
-             // ... chain insert logic (only if not in slice mode, strictly speaking)
-        }
-        
         if (actionEvent.action == Action::ChainInsert) {
-            if (m_chainMode && !m_sliceEditMode) {
+            if (m_chainMode) {
                 // Insert selected pattern at cursor
                 m_sequencer->setChainSlot(m_chainEditStep, m_selectedPattern);
                 std::cout << "Chain[" << m_chainEditStep << "] = Pattern " << (m_selectedPattern + 1) << std::endl;
@@ -846,54 +538,6 @@ void Application::handleEvents() {
                 int chainLen = m_sequencer->getChainLength();
                 if (chainLen > 0) {
                     m_chainEditStep = (m_chainEditStep + 1) % chainLen;
-                }
-            }
-        }
-        
-        // Step Volume Control (Write Mode Only)
-        if (m_writeMode && !m_chainMode && !m_sliceEditMode) {
-            bool volumeChanged = false;
-            float volumeChange = 0.0f;
-            
-            if (actionEvent.action == Action::StepVolumeUp) {
-                volumeChange = 0.1f;
-                volumeChanged = true;
-            } else if (actionEvent.action == Action::StepVolumeDown) {
-                volumeChange = -0.1f;
-                volumeChanged = true;
-            }
-            
-            if (volumeChanged) {
-                int slotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-                auto& pattern = m_sequencer->getPattern(m_selectedPattern);
-                Step& step = pattern.steps[m_editStep];
-                
-                // Find note for this sound
-                bool noteFound = false;
-                for (auto& note : step.notes) {
-                    if (note.soundSlot == slotIndex) {
-                        // Found it!
-                        if (!note.hasVolumeLock) {
-                            // Initialize with default if not locked yet
-                            // Use the sound's base volume as start point
-                            note.volumeLock = m_soundBank->getSound(slotIndex).volume;
-                        }
-                        
-                        // Apply change
-                        note.volumeLock = std::clamp(note.volumeLock + volumeChange, 0.0f, 1.0f);
-                        note.hasVolumeLock = true;
-                        
-                        std::cout << "Step[" << m_editStep << "] Volume: " << note.volumeLock << std::endl;
-                        noteFound = true;
-                        break;
-                    }
-                }
-                
-                // If no note, we could optionally add one? but requests said "on that step", implying existing note.
-                // Or maybe it should adjust volume for the future note added? 
-                // "lower or raise teh volume of the sample on that step" -> implies sample exists.
-                if (!noteFound) {
-                    std::cout << "No note on this step for current sound (step empty)" << std::endl;
                 }
             }
         }
@@ -954,9 +598,8 @@ void Application::render() {
             state.patternLength = pattern.length;
         }
 
-        int currentSlotIndex = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
         for (int i = 0; i < pattern.length; i++) {
-            state.activeSteps[i] = pattern.steps[i].hasSound(currentSlotIndex);
+            state.activeSteps[i] = pattern.steps[i].hasSound(m_selectedSound);
         }
         
         // Populate sound pad info
@@ -984,31 +627,6 @@ void Application::render() {
         m_audioDeviceMenu->render();
     }
 
-    // Render file browser overlay if visible
-    if (m_fileBrowser && m_fileBrowser->isVisible()) {
-        m_fileBrowser->render();
-    }
-
-    // Render effects menu overlay if visible
-    if (m_effectsMenu && m_effectsMenu->isVisible()) {
-        m_effectsMenu->render();
-    }
-
-    // Render effect params menu overlay if visible
-    if (m_effectParamsMenu && m_effectParamsMenu->isVisible()) {
-        m_effectParamsMenu->render();
-    }
-
-    // Render main menu overlay if visible
-    if (m_mainMenu && m_mainMenu->isVisible()) {
-        m_mainMenu->render();
-    }
-
-    // Render scale menu overlay if visible
-    if (m_scaleMenu && m_scaleMenu->isVisible()) {
-        m_scaleMenu->render();
-    }
-
     SDL_RenderPresent(m_renderer);
 }
 
@@ -1021,232 +639,35 @@ void Application::shutdown() {
 }
 
 void Application::renderSliceEditor() {
-    int slotIdx = m_soundBank->getSlotIndex(m_currentBank, m_selectedSound);
-    const auto& slot = m_soundBank->getSound(slotIdx);
+    const auto& slot = m_soundBank->getSound(m_selectedSound);
     
     // Title
     SDL_SetRenderDrawColor(m_renderer, 150, 200, 100, 255);
-    drawText(10, 10, "SLICE EDITOR");
-    
-    if (slot.isEmpty()) {
-        SDL_SetRenderDrawColor(m_renderer, 255, 100, 100, 255);
-        drawText(100, 80, "NO SAMPLE LOADED");
-        drawText(100, 100, "PRESS L TO LOAD");
-        return;
-    }
+    // Simple text would need the display, but we'll do a simple header
     
     // Render waveform with slice markers
     m_waveform->render(
         slot.samples,
         slot.slicePoints,
-        slot.sliceThrough,
         m_selectedSlice,
-        m_sliceCursor,
         10, 30,   // x, y
         460, 150  // width, height
     );
     
-    // Show selected slice info
+    // Show selected slice number
     SDL_SetRenderDrawColor(m_renderer, 200, 255, 150, 255);
-    SDL_Rect sliceRect = {10, 200, 140, 35};
+    SDL_Rect sliceRect = {10, 200, 100, 30};
     SDL_RenderDrawRect(m_renderer, &sliceRect);
-    
-    std::string sliceText = "SLICE " + std::to_string(m_selectedSlice + 1);
-    if (slot.getSliceThrough(m_selectedSlice)) {
-        sliceText += " (THRU)";
-    }
-    drawText(20, 210, sliceText.c_str());
     
     // Instructions at bottom
     SDL_SetRenderDrawColor(m_renderer, 100, 150, 80, 255);
-    SDL_Rect helpRect = {10, 250, 460, 60};
+    SDL_Rect helpRect = {10, 240, 460, 20};
     SDL_RenderDrawRect(m_renderer, &helpRect);
-    
-    drawText(20, 255, "ARROWS: MOVE CURSOR");
-    drawText(20, 275, "T: ADD SLICE  |  R: SLICE BY TRANSIENT");
-    drawText(20, 295, "F: TOGGLE THRU |  [: PREV | ]: NEXT");
-}
-
-void Application::drawText(int x, int y, const char* text, int scale) {
-    int cx = x;
-    while (*text) {
-        char c = *text;
-        if (c >= 'a' && c <= 'z') c = c - 'a' + 'A';
-        
-        // Simple 3x5 font logic (similar to KeybindMenu but inline here)
-        // Only implementing subset for brevity, copying from KeybindMenu logic roughly
-        // Or better: use a simplified block font
-        
-        // We'll reuse the logic from KeybindMenu but simplified for "all caps" feel
-        // Drawing just a few key chars
-        
-        auto drawPixel = [&](int dx, int dy) {
-            SDL_Rect r = {cx + dx * scale, y + dy * scale, scale, scale};
-            SDL_RenderFillRect(m_renderer, &r);
-        };
-        
-        // This is a placeholder font renderer - ideally should share with KeybindMenu
-        // For now, drawing simple boxes for letters to debug layout? No, user wants GUI.
-        // I will copy the KeybindMenu::drawText logic here since I can't easily include it.
-        // Actually, copying the switch case is best.
-        
-        // ... (Omitting full font for brevity in prompt, but in real code I'd paste the switch)
-        // I will paste the simplified font logic here.
-        
-        switch (c) {
-            case 'A':
-                drawRect(cx, y+3, 3, 12, true); drawRect(cx+9, y+3, 3, 12, true);
-                drawRect(cx, y, 12, 3, true); drawRect(cx, y+6, 12, 3, true);
-                break;
-            case 'B':
-                drawRect(cx, y, 3, 15, true); drawRect(cx, y, 12, 3, true);
-                drawRect(cx, y+6, 12, 3, true); drawRect(cx, y+12, 12, 3, true);
-                drawRect(cx+9, y, 3, 6, true); drawRect(cx+9, y+9, 3, 6, true);
-                break;
-            case 'C':
-                drawRect(cx, y, 3, 15, true); drawRect(cx, y, 12, 3, true); drawRect(cx, y+12, 12, 3, true);
-                break;
-            case 'D':
-                drawRect(cx, y, 3, 15, true); drawRect(cx+9, y+3, 3, 9, true);
-                drawRect(cx, y, 12, 3, true); drawRect(cx, y+12, 12, 3, true);
-                break;
-            case 'E':
-                drawRect(cx, y, 3, 15, true); drawRect(cx, y, 12, 3, true);
-                drawRect(cx, y+6, 9, 3, true); drawRect(cx, y+12, 12, 3, true);
-                break;
-            case 'F':
-                drawRect(cx, y, 3, 15, true); drawRect(cx, y, 12, 3, true); drawRect(cx, y+6, 9, 3, true);
-                break;
-            case 'G':
-                drawRect(cx, y, 12, 3, true); drawRect(cx, y, 3, 15, true); drawRect(cx, y+12, 12, 3, true);
-                drawRect(cx+9, y+6, 3, 9, true); drawRect(cx+6, y+6, 6, 3, true);
-                break;
-            case 'H':
-                drawRect(cx, y, 3, 15, true); drawRect(cx+9, y, 3, 15, true); drawRect(cx, y+6, 12, 3, true);
-                break;
-            case 'I':
-                drawRect(cx, y, 12, 3, true); drawRect(cx+4, y, 3, 15, true); drawRect(cx, y+12, 12, 3, true);
-                break;
-            case 'J':
-                drawRect(cx+9, y, 3, 15, true); drawRect(cx, y+12, 12, 3, true); drawRect(cx, y+9, 3, 6, true);
-                break;
-            case 'K':
-                drawRect(cx, y, 3, 15, true); drawRect(cx+3, y+6, 3, 3, true);
-                drawRect(cx+6, y+3, 3, 3, true); drawRect(cx+9, y, 3, 3, true);
-                drawRect(cx+6, y+9, 3, 3, true); drawRect(cx+9, y+12, 3, 3, true);
-                break;
-            case 'L':
-                drawRect(cx, y, 3, 15, true); drawRect(cx, y+12, 12, 3, true);
-                break;
-            case 'M':
-                drawRect(cx, y, 3, 15, true); drawRect(cx+9, y, 3, 15, true);
-                drawRect(cx+3, y+3, 3, 3, true); drawRect(cx+6, y+3, 3, 3, true);
-                break;
-            case 'N':
-                drawRect(cx, y, 3, 15, true); drawRect(cx+9, y, 3, 15, true);
-                drawRect(cx+3, y+3, 3, 3, true); drawRect(cx+6, y+6, 3, 3, true);
-                break;
-            case 'O':
-                drawRect(cx, y, 3, 15, true); drawRect(cx+9, y, 3, 15, true);
-                drawRect(cx, y, 12, 3, true); drawRect(cx, y+12, 12, 3, true);
-                break;
-            case 'P':
-                drawRect(cx, y, 3, 15, true); drawRect(cx, y, 12, 3, true);
-                drawRect(cx, y+6, 12, 3, true); drawRect(cx+9, y, 3, 9, true);
-                break;
-            case 'Q':
-                drawRect(cx, y, 3, 15, true); drawRect(cx+9, y, 3, 12, true);
-                drawRect(cx, y, 12, 3, true); drawRect(cx, y+12, 12, 3, true);
-                drawRect(cx+6, y+9, 3, 3, true); drawRect(cx+9, y+12, 3, 3, true);
-                break;
-            case 'R':
-                drawRect(cx, y, 3, 15, true); drawRect(cx, y, 12, 3, true);
-                drawRect(cx, y+6, 12, 3, true); drawRect(cx+9, y, 3, 9, true);
-                drawRect(cx+6, y+9, 3, 3, true); drawRect(cx+9, y+12, 3, 3, true);
-                break;
-            case 'S':
-                drawRect(cx, y, 12, 3, true); drawRect(cx, y+6, 12, 3, true); drawRect(cx, y+12, 12, 3, true);
-                drawRect(cx, y, 3, 9, true); drawRect(cx+9, y+6, 3, 9, true);
-                break;
-            case 'T':
-                drawRect(cx, y, 12, 3, true); drawRect(cx+4, y, 3, 15, true);
-                break;
-            case 'U':
-                drawRect(cx, y, 3, 15, true); drawRect(cx+9, y, 3, 15, true);
-                drawRect(cx, y+12, 12, 3, true);
-                break;
-            case 'V':
-                drawRect(cx, y, 3, 12, true); drawRect(cx+9, y, 3, 12, true);
-                drawRect(cx+3, y+9, 3, 3, true); drawRect(cx+6, y+9, 3, 3, true);
-                drawRect(cx+4, y+12, 3, 3, true);
-                break;
-            case 'W':
-                drawRect(cx, y, 3, 15, true); drawRect(cx+9, y, 3, 15, true);
-                drawRect(cx+4, y+9, 3, 6, true); drawRect(cx, y+12, 12, 3, true);
-                break;
-            case 'X':
-                drawRect(cx, y, 3, 6, true); drawRect(cx+9, y, 3, 6, true);
-                drawRect(cx+3, y+6, 6, 3, true);
-                drawRect(cx, y+9, 3, 6, true); drawRect(cx+9, y+9, 3, 6, true);
-                break;
-            case 'Y':
-                drawRect(cx, y, 3, 6, true); drawRect(cx+9, y, 3, 6, true);
-                drawRect(cx+3, y+6, 6, 3, true); drawRect(cx+4, y+6, 3, 9, true);
-                break;
-            case 'Z':
-                drawRect(cx, y, 12, 3, true); drawRect(cx, y+12, 12, 3, true);
-                drawRect(cx+6, y+3, 3, 3, true); drawRect(cx+3, y+6, 3, 3, true); drawRect(cx, y+9, 3, 3, true);
-                break;
-            case '0': case '1': case '2': case '3': case '4':
-            case '5': case '6': case '7': case '8': case '9':
-                drawRect(cx, y, 10, 3, true); drawRect(cx, y+12, 10, 3, true);
-                drawRect(cx, y, 3, 15, true); drawRect(cx+7, y, 3, 15, true);
-                break;
-            case ' ': break;
-            case ':':
-                drawRect(cx+2, y+3, 3, 3, true); drawRect(cx+2, y+9, 3, 3, true);
-                break;
-            case '|':
-                drawRect(cx+4, y-2, 3, 18, true);
-                break;
-            case '(':
-                drawRect(cx+4, y, 3, 15, true); drawRect(cx+7, y, 3, 3, true); drawRect(cx+7, y+12, 3, 3, true);
-                break;
-            case ')':
-                drawRect(cx+4, y, 3, 15, true); drawRect(cx+1, y, 3, 3, true); drawRect(cx+1, y+12, 3, 3, true);
-                break;
-            default:
-                drawRect(cx, y, 3, 5, false); // Outline box for unknown
-                break;
-        }
-        text++;
-        cx += 14 * scale;
-    }
-}
-
-void Application::drawRect(int x, int y, int w, int h, bool filled) {
-    SDL_Rect rect = {x, y, w, h};
-    if (filled) SDL_RenderFillRect(m_renderer, &rect);
-    else SDL_RenderDrawRect(m_renderer, &rect);
 }
 
 void Application::handleNumericInput(int digit) {
     if (m_inputMode == InputMode::None) {
-        // Not in entry mode, digit triggers sound 1-10 (0=10)
-        // This allows playing slices/sounds with number keys
-        int key = digit;
-        if (key == 0) key = 10; // Map 0 to 10
-        
-        // Check mode to decide behavior
-        if (m_sliceEditMode) {
-             m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, key, *m_audio);
-             m_selectedSlice = key - 1; // Select the slice
-        } else {
-             // Normal playback - treat as PlayKey
-             // We can reuse the PlayKey logic or just call play directly
-             // For consistency with PlayKey action:
-             m_soundBank->playSoundInBank(m_currentBank, m_selectedSound, key, *m_audio);
-        }
+        // Not in entry mode, digit might trigger sound (handled elsewhere)
         return;
     }
     
@@ -1281,20 +702,7 @@ void Application::confirmNumericEntry() {
             value = std::clamp(value, 1, 99) - 1;
             m_selectedPattern = value;
             m_sequencer->setPattern(m_selectedPattern);
-            
-            // If in chain mode, also place this pattern at the current chain cursor
-            if (m_chainMode) {
-                m_sequencer->setChainSlot(m_chainEditStep, m_selectedPattern);
-                std::cout << "Chain[" << m_chainEditStep << "] = Pattern " << (m_selectedPattern + 1) << std::endl;
-                
-                // Auto-advance cursor
-                int chainLen = m_sequencer->getChainLength();
-                if (chainLen > 0) {
-                    m_chainEditStep = (m_chainEditStep + 1) % chainLen;
-                }
-            } else {
-                std::cout << "Selected pattern: " << (value + 1) << std::endl;
-            }
+            std::cout << "Selected pattern: " << (value + 1) << std::endl;
             break;
             
         case InputMode::BPM:
