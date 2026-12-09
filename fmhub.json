@@ -1,8 +1,8 @@
 {
-  "displayname": "QC-33",
   "what": "An eight-track groovebox with chord sequencing, synth engines, drum kits, and a live sampler. Assign a sound, sample range, and effects to a step, queue patterns from the track grid, and arrange them into songs.",
   "author": "QuadraCollision",
   "kinds": ["groove"],
   "image": "docs/card.png",
-  "color": "#FFA300"
+  "color": "#FFA300",
+  "verify": "hub-9bac43a3"
 }

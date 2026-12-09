@@ -2,6 +2,24 @@
 
 QC-33 runs on the FM-1 as an eight-track sequencer. Each track has 16 patterns of up to 64 steps. A pattern can play a sample or use one of 42 real-time synthesis engines. Sample patterns support slice markers, pitch, reverse and stutter. USB MIDI and TRS MIDI can play the selected instrument. PLAY from SONG runs the arrangement.
 
+## Screen gallery
+
+| Track grid | Arrangement | Track mixer |
+| --- | --- | --- |
+| ![Playing and queued patterns on the track grid](docs/card.png) | ![Song clips across eight tracks](docs/screens/arrangement.png) | ![Track mixer open beside the pattern columns](docs/screens/mixer.png) |
+
+| Notes | Piano | Synth parameters |
+| --- | --- | --- |
+| ![Chord entry and step lengths](docs/screens/notes.png) | ![Live piano with a held chord](docs/screens/piano.png) | ![FM operator controls](docs/screens/synth-params.png) |
+
+| Step FX | Step FX parameters | Mixer effects |
+| --- | --- | --- |
+| ![Available and applied effects for one step](docs/screens/step-fx.png) | ![Stutter repeat, pitch, and length knobs](docs/screens/step-fx-params.png) | ![Reverb controls in the track mixer](docs/screens/mixer-fx.png) |
+
+| Presets | Sampler | Projects |
+| --- | --- | --- |
+| ![Factory preset browser](docs/screens/presets.png) | ![Sampler waveform and step range](docs/screens/sampler.png) | ![Project save and load menu](docs/screens/projects.png) |
+
 ## Sound engines
 
 | Group | Sources |
@@ -156,3 +174,7 @@ python3 tests/virtual_firmware.py
 ```
 
 The tests exercise panel sequencing, chord entry, save/reboot, sample slices, sound sources, song playback, mixer inserts, and companion file transfers. The virtual firmware test boots the compiled package and checks audio, flash persistence, and playback of an imported sample and FM synth.
+
+## License
+
+QC-33 source code is available under the [Mozilla Public License 2.0](LICENSE). See the [sample credits](app/assets/DRUM_SAMPLES.md) for the terms listed for the drum recordings.
