@@ -2,6 +2,8 @@
 
 QC-33 runs on the FM-1 as an eight-track sequencer. Each track has 16 patterns of up to 64 steps. A pattern can play a sample or use one of 42 real-time synthesis engines. Sample patterns support slice markers, pitch, reverse and stutter. USB MIDI and TRS MIDI can play the selected instrument. PLAY from SONG runs the arrangement.
 
+[Read the screen-by-screen manual](docs/manual.md) for a first loop and the controls for each screen.
+
 ## Screen gallery
 
 | Track grid | Arrangement | Track mixer |
@@ -62,7 +64,7 @@ The launcher keeps project saves in `emulator/blacklang-virtual-flash.bin` and u
 | --- | --- |
 | HOME | Track columns and pattern cards. OCT+ moves up one pattern and OCT− moves down one pattern in the current track. Each list scrolls as you reach the edge. The first 12 white keys highlight a visible card, top to bottom in each column from left to right. SELECT moves between track columns. |
 | SELECT / PRESET | Move the highlight across tracks or pattern slots. Browsing does not change which pattern plays. |
-| SEL | Opens PARAMS from Notes, Step FX, or HOME. Turn SELECT to scroll through the full parameter list, with up to 20 controls on FM 6-Op. K1 edits the highlighted parameter and K2–K4 edit the next three. PRESET jumps between sections. At the top of the list, SEL opens or confirms the Engine or Sample dropdown, and GLO+SEL cancels it. GLO plus a knob resets its assigned value. The native Virtual FM-1 labels SEL as SCL. |
+| SEL | Opens PARAMS from Notes, Step FX, or HOME. Turn SELECT to scroll through the full parameter list, with up to 32 controls on FM 6-Op. K1 edits the highlighted parameter and K2–K4 edit the next three. PRESET jumps between sections. At the top of the list, SEL opens or confirms the Engine or Sample dropdown, and GLO+SEL cancels it. GLO plus a knob resets its assigned value. The native Virtual FM-1 labels SEL as SCL. |
 | ALGO | Selects the sound source in Notes or PARAMS. |
 | ENV / EDIT | ENV opens Notes and switches between the grid and the live piano keyboard. Piano turns recording off. EDIT clears the selected step in the Notes grid. SELECT moves the cursor one step at a time, scrolling by a row as needed. K1 sets up to 64 steps. GLO+K1 changes Sync, the number of steps played per bar. Sync 0 fits the full pattern into a bar. GLO plus a white key toggles the corresponding visible step. |
 | Notes / REC | ALGO picks the sound. K3 sets release or drum decay, K4 sets tone or the sample slot, and GLO+K4 sets synth shape. Press REC and play one note or hold up to five notes together. While stopped, releasing all keys advances one step. During playback, the first key starts recording at the playhead. K2 adjusts hold in fractions of a step, GLO+K2 moves by whole steps, and GLO+K3 fine-tunes the hold. The grid shows partial and multi-step holds. The project holds up to 192 chord steps. |
