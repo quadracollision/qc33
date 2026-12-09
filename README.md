@@ -17,26 +17,26 @@ PARAMS labels each engine's sound controls by what they change. Kick has Pitch d
 
 ## Build
 
-From the BlackLang root on Linux x86-64:
+From the QC-33 repository root on Linux x86-64:
 
 ```sh
-fm1/tools/fetch-base.sh
-fm1/base/tools/setup_toolchain.sh --only jieli,ac79-sdk
-python3 fm1/base/tools/build.py fm1/app
+tools/fetch-base.sh
+base/tools/setup_toolchain.sh --only jieli,ac79-sdk
+python3 base/tools/build.py app
 ```
 
-Python 3 with Pillow is needed by the base's font builder. The firmware package is `fm1/app/build/blacklang.fwsc`.
+Python 3 with Pillow is needed by the base's font builder. The firmware package is `app/build/blacklang.fwsc`.
 
 ## Virtual FM-1
 
 Run the compiled package in the [Virtual FM-1 emulator](https://github.com/joakimeriksson/fm1-emu/releases/tag/v0.5.1) on Linux x86-64:
 
 ```sh
-fm1/tools/fetch-emulator.sh
-fm1/tools/play-emulator.sh
+tools/fetch-emulator.sh
+tools/play-emulator.sh
 ```
 
-The launcher keeps project saves in `fm1/emulator/blacklang-virtual-flash.bin` and uses the emulator's screen, keys, and audio. It loads rebuilt firmware into the virtual device and carries over projects and samples. Start with `--bench 750` to initialize a flash image from the package in a headless session. The device build uses the [pinned fm1-base checkout](https://github.com/charlesvestal/fm1-base/tree/0a31f39f6cf4d263e34debda6ebf03375c799ffb) and its felucca-bsp submodule.
+The launcher keeps project saves in `emulator/blacklang-virtual-flash.bin` and uses the emulator's screen, keys, and audio. It loads rebuilt firmware into the virtual device and carries over projects and samples. Start with `--bench 750` to initialize a flash image from the package in a headless session. The device build uses the [pinned fm1-base checkout](https://github.com/charlesvestal/fm1-base/tree/0a31f39f6cf4d263e34debda6ebf03375c799ffb) and its felucca-bsp submodule.
 
 ## Panel
 
@@ -109,8 +109,8 @@ Pitch transposes the step by up to two octaves. Gate controls how long the note 
 Close the virtual FM-1 after its first run. Importing replaces the project's saved data and sample bank in the virtual flash. Convert a desktop BlackLang JSON project and its referenced audio, then open the virtual FM-1 again:
 
 ```sh
-python3 fm1/tools/project.py MyProject.json /tmp/blacklang-import --sample-dir /path/to/samples --virtual
-fm1/tools/play-emulator.sh
+python3 tools/project.py MyProject.json /tmp/blacklang-import --sample-dir /path/to/samples --virtual
+tools/play-emulator.sh
 ```
 
 The converter also writes `project.bl1` and `samples.blk` for the fm1-base companion file service. Two short factory samples are available before a custom bank is installed.
@@ -118,8 +118,8 @@ The converter also writes `project.bl1` and `samples.blk` for the fm1-base compa
 The FM-1 keeps one saved project internally. To archive projects on a computer over USB MIDI, use the companion tool from the repository root. Save on the device before exporting. If a project uses custom samples, archive its sample bank alongside it.
 
 ```sh
-python3 fm1/base/tools/fm1_companion.py get project.bl1 MyProject.bl1
-python3 fm1/base/tools/fm1_companion.py put MyProject.bl1 project.bl1
+python3 base/tools/fm1_companion.py get project.bl1 MyProject.bl1
+python3 base/tools/fm1_companion.py put MyProject.bl1 project.bl1
 ```
 
 Existing four-pattern saves load into slots 1–4 of each track. The next SAVE writes the expanded project format.
@@ -144,15 +144,15 @@ Sampler shows the waveform of the latest hit in the current pattern. It follows 
 ## Verify
 
 ```sh
-python3 fm1/base/tools/build.py fm1/app --host
-fm1/app/build/host/blacklang_host fm1/tests/panel.txt fm1/app/build/host
-fm1/app/build/host/blacklang_host fm1/tests/sources.txt fm1/app/build/host
-fm1/app/build/host/blacklang_host fm1/tests/sample_capture.txt fm1/app/build/host
-fm1/app/build/host/blacklang_host fm1/tests/presets.txt fm1/app/build/host
-fm1/app/build/host/blacklang_host fm1/tests/note_toggle.txt fm1/app/build/host
-python3 fm1/tests/import_project.py
-python3 fm1/tests/engines.py
-python3 fm1/tests/virtual_firmware.py
+python3 base/tools/build.py app --host
+app/build/host/blacklang_host tests/panel.txt app/build/host
+app/build/host/blacklang_host tests/sources.txt app/build/host
+app/build/host/blacklang_host tests/sample_capture.txt app/build/host
+app/build/host/blacklang_host tests/presets.txt app/build/host
+app/build/host/blacklang_host tests/note_toggle.txt app/build/host
+python3 tests/import_project.py
+python3 tests/engines.py
+python3 tests/virtual_firmware.py
 ```
 
 The tests exercise panel sequencing, chord entry, save/reboot, sample slices, sound sources, song playback, mixer inserts, and companion file transfers. The virtual firmware test boots the compiled package and checks audio, flash persistence, and playback of an imported sample and FM synth.
