@@ -1,0 +1,7 @@
+/base/
+/app/build/
+/app/web/words/
+/backups/
+/firmware.json
+/emulator/
+__pycache__/

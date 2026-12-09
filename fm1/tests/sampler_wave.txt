@@ -1,0 +1,32 @@
+wait 650
+master 4096
+tap ENV
+press GLO
+tapkey w0
+tapkey w1
+release GLO
+tap FX
+tapkey w1
+spin ALGO -42
+expect step_instrument 1
+tap LFO
+spin SELECT -1
+press GLO
+tap PLAY
+release GLO
+wait 100
+expect playing 0
+expect wave_step 1
+expect wave_source 43
+expect wave_audible 1
+tap PLAY
+wait 10
+expect wave_step 1
+expect wave_source 43
+wait 125
+expect wave_step 2
+expect wave_source 1
+expect wave_audible 1
+press HOME
+tap PLAY
+release HOME

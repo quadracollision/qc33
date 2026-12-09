@@ -1,0 +1,55 @@
+wait 650
+expect view 0
+expect selected_velocity 0
+tap ENV
+press GLO
+tapkey w0
+release GLO
+expect selected_velocity 110
+reboot
+wait 650
+expect view 0
+expect selected_velocity 0
+
+tap ENV
+press GLO
+tapkey w0
+release GLO
+tap SAVE
+press HOME
+tap SAVE
+release HOME
+expect view 7
+spin SELECT 2
+tap SEL
+expect view 0
+expect selected_velocity 0
+
+press HOME
+tap SAVE
+release HOME
+spin SELECT 1
+tap SEL
+expect view 0
+expect selected_velocity 110
+
+tap ENV
+press GLO
+tapkey w0
+release GLO
+expect selected_velocity 0
+press HOME
+tap SAVE
+release HOME
+spin SELECT 1
+tap SEL
+expect view 7
+expect selected_velocity 0
+tap SEL
+expect view 0
+expect selected_velocity 110
+
+reboot
+wait 650
+expect view 0
+expect selected_velocity 110

@@ -1,0 +1,50 @@
+wait 650
+tap ENV
+spin ALGO -34
+expect source 2
+press GLO
+tapkey w0
+spin K2 2
+release GLO
+expect hold_steps 3
+tap FX
+tapkey w1
+expect selected_velocity 0
+press GLO
+spin K2 12
+release GLO
+expect selected_fx 10
+expect step_fx_a 76
+spin SELECT 7
+tap ARP
+expect fx_count 2
+tapkey w2
+spin SELECT 8
+tap ARP
+tap FX
+spin K1 1
+spin K2 44
+expect step_fx_b 100
+tap PLAY
+wait 10
+expect sequence_voices 1
+expect sequence_fx_pitch 100
+expect sequence_fx_filter 0
+wait 125
+expect sequence_voices 1
+expect sequence_fx_pitch 200
+expect sequence_fx_filter 244
+expect sequence_tone 56
+wait 120
+expect sequence_voices 1
+expect sequence_fx_pitch 200
+expect sequence_tone 100
+press HOME
+tap PLAY
+release HOME
+tap SAVE
+reboot
+wait 650
+tap FX
+tapkey w1
+expect fx_count 2

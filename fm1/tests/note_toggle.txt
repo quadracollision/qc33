@@ -1,0 +1,63 @@
+wait 650
+tap ENV
+key 7 down 100
+wait 40
+expect preview_note 60
+expect selected_velocity 0
+key 11 down 100
+key 14 down 100
+wait 1400
+expect held_panel_notes 3
+key 11 up
+wait 40
+expect held_panel_notes 2
+key 14 up
+key 7 up
+wait 1400
+expect held_panel_notes 0
+expect preview_note -1
+tap REC
+key 7 down 100
+key 11 down 80
+key 14 down 80
+wait 40
+expect chord_notes 3
+key 7 up
+key 11 up
+key 14 up
+wait 40
+expect selected_step 2
+spin SELECT -1
+key 11 down 80
+wait 40
+expect chord_notes 2
+expect selected_velocity 100
+key 11 up
+wait 40
+spin SELECT -1
+key 7 down 80
+wait 40
+expect chord_notes 1
+expect selected_pitch 7
+key 7 up
+wait 40
+spin SELECT -1
+key 14 down 80
+wait 40
+expect selected_velocity 0
+expect chord_notes 0
+key 14 up
+wait 40
+spin SELECT -1
+key 11 down 85
+wait 40
+expect selected_velocity 85
+expect selected_pitch 4
+key 11 up
+wait 40
+tap REC
+tap SAVE
+reboot
+wait 650
+expect selected_velocity 85
+expect selected_pitch 4

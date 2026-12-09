@@ -1,0 +1,109 @@
+wait 650
+master 4096
+tap LFO
+press GLO
+tap EDIT
+release GLO
+tap REC
+expect view 1
+key 7 down 110
+wait 380
+key 7 up
+wait 1700
+expect view 4
+peakreset
+tap PLAY
+wait 160
+expect peak_db_min -34
+spin PRESET 1
+expect selected_step 2
+tap SEL
+expect step_instrument 0
+expect step_sample 3
+expect source 43
+expect selected_velocity 110
+tap EDIT
+tap EDIT
+spin K1 32
+spin K2 -64
+expect sample_start 32
+expect sample_end 191
+spin SELECT -1
+expect selected_step 1
+expect sample_end 0
+spin SELECT 1
+expect sample_end 191
+tap EDIT
+press GLO
+tap EDIT
+release GLO
+tapkey w0
+expect selected_step 1
+expect step_instrument 43
+tap ARP
+expect sample_slot 3
+expect bank_frames 44100
+tap REC
+tapkey w0
+tap ARP
+expect slices 1
+expect selected_velocity 110
+peakreset
+tap PLAY
+wait 410
+expect peak_db_min -34
+expect sequence_sample_start 5534
+expect sequence_sample_end 33031
+expect wave_step 2
+expect wave_source 0
+press HOME
+tap PLAY
+release HOME
+tap SAVE
+reboot
+wait 650
+expect sample_slot 3
+expect bank_frames 44100
+expect selected_velocity 110
+expect slices 1
+tap ENV
+spin SELECT 1
+expect step_sample 3
+expect sample_start 32
+expect sample_end 191
+tap LFO
+spin SELECT 1
+tap EDIT
+spin ALGO -1
+expect step_sample 2
+expect sample_end 0
+tap ARP
+expect selected_velocity 110
+
+tap ENV
+spin ALGO 28
+expect source 37
+tap SEL
+spin SELECT 1
+tap SEL
+spin SELECT 3
+tap SEL
+expect sample_slot 3
+spin SELECT 4
+spin K1 78
+spin K3 -28
+master 4096
+peakreset
+midi 90 3C 78
+wait 300
+expect grain_bank 44100
+expect peak_db_min -40
+midi 80 3C 00
+tap SAVE
+reboot
+wait 650
+expect source 37
+midi 90 3C 78
+wait 160
+expect grain_bank 44100
+midi 80 3C 00

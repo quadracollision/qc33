@@ -1,0 +1,63 @@
+wait 650
+master 4096
+tap ENV
+spin ALGO -43
+expect source 0
+peakreset
+midi 90 3C 70
+wait 140
+midi 80 3C 00
+expect peak_db_min -38
+wait 300
+spin ALGO 1
+expect source 1
+expect tone 56
+expect decay 42
+spin K4 20
+spin K3 11
+expect tone 76
+expect decay 53
+expect bpm 120
+peakreset
+midi 90 3C 70
+wait 140
+midi 80 3C 00
+expect peak_db_min -28
+wait 400
+spin ALGO 8
+expect source 2
+peakreset
+midi 90 3C 70
+wait 140
+midi 80 3C 00
+expect peak_db_min -34
+wait 400
+press GLO
+spin ALGO 1
+release GLO
+expect source 3
+peakreset
+midi 90 3C 70
+wait 140
+midi 80 3C 00
+expect peak_db_min -28
+wait 400
+spin ALGO 1
+expect source 4
+peakreset
+midi 90 3C 70
+wait 140
+midi 80 3C 00
+expect peak_db_min -30
+wait 400
+spin ALGO 1
+expect source 5
+peakreset
+midi 90 3C 70
+wait 140
+midi 80 3C 00
+expect peak_db_min -35
+wait 400
+peakreset
+wait 100
+expect peak_db_max -75

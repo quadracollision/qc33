@@ -1,0 +1,30 @@
+wait 650
+expect source 43
+tap ENV
+spin ALGO -34
+expect source 2
+press GLO
+tapkey w0
+tapkey w1
+release GLO
+tap FX
+tapkey w1
+spin ALGO -8
+expect step_instrument 1
+expect source 2
+tap PLAY
+wait 10
+expect sequence_instrument 2
+wait 125
+expect sequence_instrument 1
+press HOME
+tap PLAY
+release HOME
+tap SAVE
+reboot
+wait 650
+tap FX
+tapkey w1
+expect step_instrument 1
+tap EDIT
+expect step_instrument 2

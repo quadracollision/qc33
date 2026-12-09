@@ -1,0 +1,13 @@
+name = "blacklang"
+id_prefix = "FM-1_8461"
+usb_manufacturer = "BlackLang"
+usb_product = "BlackLang FM-1"
+usb_serial = true
+companion = true
+o2 = ["voice.c", "mixer.c"]
+gen = [
+    "../tools/drum_sample_header.py {gen}/blacklang_drums.h",
+    "../tools/wavetable_header.py {gen}/blacklang_wavetable.h",
+]
+tags = ["sequencer", "sampler", "synth"]
+description = "BlackLang pattern sequencer with sample and synthesizer tracks for the FM-1."

@@ -1,0 +1,110 @@
+wait 650
+tap ENV
+spin ALGO -30
+expect source 16
+spin K1 -12
+expect pattern_length 4
+press GLO
+tapkey w0
+tapkey w1
+release GLO
+tap FX
+tapkey w0
+spin SELECT 16
+expect fx_available 20
+tap ARP
+tap FX
+spin K1 -64
+expect step_fx_a 0
+tap FX
+tapkey w1
+spin SELECT 1
+expect fx_available 21
+tap ARP
+tap PLAY
+expect sequence_voices 0
+wait 450
+expect step 2
+expect sequence_voices 0
+wait 2000
+expect step 2
+expect sequence_voices 1
+tap PLAY
+wait 120
+tap ENV
+press GLO
+tapkey w2
+release GLO
+tap FX
+spin SELECT 1
+expect fx_available 22
+tap ARP
+tap FX
+spin K4 1
+expect fx_aux 1
+tap FX
+spin SELECT 1
+expect fx_available 23
+tap ARP
+tap FX
+spin K2 95
+expect step_fx_b 127
+tap FX
+spin SELECT 1
+expect fx_available 24
+tap ARP
+tap FX
+spin K1 1
+spin K2 71
+expect step_fx_b 127
+spin K4 1
+expect fx_aux 1
+tap FX
+spin SELECT 1
+expect fx_available 25
+tap ARP
+expect fx_count 4
+tap PLAY
+wait 730
+expect sequence_voices 0
+wait 95
+expect step 2
+expect sequence_voices 1
+expect sequence_ramp 1
+expect sequence_pitch_glide 1
+expect sequence_ratchet_hit 0
+wait 120
+expect step 3
+expect sequence_voices 1
+wait 145
+expect sequence_ratchet_hit 1
+expect sequence_ratchet_taper 1
+tap PLAY
+tap SAVE
+reboot
+wait 650
+tap FX
+tapkey w2
+tap FX
+expect selected_fx 22
+expect fx_aux 1
+expect step_fx_b 32
+spin SELECT 3
+expect fx_param 4
+expect selected_fx 22
+spin K1 1
+expect fx_aux 2
+spin PRESET 2
+expect selected_fx 24
+expect fx_param 1
+expect fx_aux 1
+expect step_fx_b 127
+spin PRESET 1
+expect selected_fx 25
+expect step_fx_a 25
+tapkey w0
+expect selected_fx 20
+spin K1 127
+expect step_fx_a 127
+tap PLAY
+expect sequence_voices 1

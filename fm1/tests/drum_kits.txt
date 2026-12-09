@@ -1,0 +1,83 @@
+wait 650
+expect source 43
+tap ENV
+tap ENV
+master 4096
+key 7 down 115
+wait 22
+expect panel_drum_pad 0
+expect panel_drum_speed 16000
+key 7 up
+tap OCT+
+key 7 down 115
+wait 22
+expect panel_drum_pad 0
+expect panel_drum_speed 32000
+key 7 up
+key 9 down 115
+wait 22
+expect panel_drum_pad 2
+expect panel_drum_speed 16000
+key 9 up
+tap OCT-
+key 9 down 115
+wait 22
+expect panel_drum_speed 8000
+key 9 up
+key 7 down 115
+wait 22
+expect panel_drum_speed 32000
+key 7 up
+key 19 down 115
+wait 22
+expect panel_drum_speed 32000
+key 19 up
+key 13 down 115
+wait 22
+expect panel_drum_pad 6
+expect panel_drum_speed 16000
+key 13 up
+spin ALGO 5
+expect source 48
+tap REC
+key 7 down 112
+key 9 down 112
+wait 30
+key 7 up
+key 9 up
+tap REC
+spin ALGO -4
+expect source 44
+peakreset
+tap PLAY
+wait 10
+expect sequence_voices 2
+expect peak_db_min -33
+press HOME
+tap PLAY
+release HOME
+tap ENV
+spin ALGO 4
+tap SAVE
+reboot
+wait 650
+expect source 48
+expect chord_notes 2
+tap ENV
+key 7 down 112
+wait 22
+key 7 up
+tap OCT+
+spin SELECT 1
+tap REC
+key 7 down 112
+wait 22
+expect selected_pitch 12
+key 7 up
+tap REC
+tap SAVE
+reboot
+wait 650
+tap ENV
+spin SELECT 1
+expect selected_pitch 12

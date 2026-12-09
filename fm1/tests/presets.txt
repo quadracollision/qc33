@@ -1,0 +1,122 @@
+wait 650
+master 4096
+tap SEL
+press GLO
+tap SEL
+release GLO
+expect preset_mode 1
+expect source 43
+key 7 down 110
+wait 20
+expect audition_instrument 1
+key 7 up
+spin SELECT 1
+key 9 down 112
+wait 20
+expect audition_instrument 9
+key 9 up
+expect source 43
+expect dirty 0
+spin SELECT -1
+tap SEL
+expect source 1
+expect fm_ratio_2 28
+
+tap ENV
+press GLO
+tapkey w0
+tapkey w1
+tapkey w2
+release GLO
+tap FX
+tapkey w1
+press GLO
+tap SEL
+release GLO
+spin SELECT 1
+tap SEL
+expect step_instrument 9
+expect source 1
+
+tap SEL
+spin SELECT 2
+spin K1 8
+expect fm_ratio_2 36
+press GLO
+tap SEL
+release GLO
+tap SAVE
+expect preset_mode 2
+spin ALGO 1
+tap SEL
+expect preset_mode 1
+expect user_preset_source 1
+expect user_preset_name_head 86
+tap EDIT
+
+tap FX
+tapkey w2
+press GLO
+tap SEL
+release GLO
+tap ARP
+tap SEL
+expect step_instrument 1
+expect project_preset_count 1
+tap SAVE
+
+tap SEL
+press GLO
+tap SEL
+release GLO
+spin SELECT 1
+tap SEL
+expect source 9
+press GLO
+tap SEL
+release GLO
+tap ARP
+tap SAVE
+tap SEL
+expect preset_confirm 1
+expect user_preset_source 1
+tap SEL
+expect user_preset_source 9
+
+reboot
+wait 650
+expect source 1
+expect project_preset_count 1
+tap FX
+tap PLAY
+wait 10
+expect sequence_instrument 1
+wait 125
+expect sequence_instrument 9
+wait 125
+expect sequence_instrument 1
+expect sequence_fm_ratio_2 250
+press HOME
+tap PLAY
+release HOME
+tap FX
+tapkey w2
+tap EDIT
+expect project_preset_count 0
+
+press HOME
+tap SAVE
+release HOME
+spin SELECT 2
+tap SEL
+tap SEL
+expect source 43
+tap SEL
+press GLO
+tap SEL
+release GLO
+tap ARP
+expect user_preset_source 9
+tap SEL
+expect source 9
+expect selected_velocity 0

@@ -1,0 +1,614 @@
+wait 650
+expect track 1
+expect source 43
+expect bpm 120
+tapkey w5
+expect track 2
+expect focused_slot 2
+expect active_slot 0
+tapkey w0
+expect track 1
+expect focused_slot 1
+expect active_slot 0
+tap EDIT
+expect view 0
+tap ENV
+expect view 1
+spin ALGO -9
+press GLO
+tapkey w0
+release GLO
+expect selected_velocity 110
+spin PRESET 1
+press GLO
+tapkey w4
+release GLO
+spin PRESET -1
+tap HOME
+tap OCT+
+expect focused_slot 1
+tap OCT-
+expect focused_slot 2
+tap OCT-
+expect focused_slot 3
+expect track 1
+tap PLAY
+expect playing 0
+tap OCT+
+expect focused_slot 2
+tap OCT+
+expect focused_slot 1
+spin SELECT 1
+tap ENV
+press GLO
+tapkey w4
+release GLO
+tap HOME
+tap SEL
+expect active_slot 0
+expect view 6
+tap HOME
+spin SELECT -1
+expect track 1
+tap ENV
+expect active_slot 0
+master 4096
+peakreset
+tap PLAY
+expect active_slot 1
+wait 350
+expect playing 1
+expect peak_db_min -30
+tap HOME
+expect playing 1
+expect active_slot 1
+spin SELECT 1
+expect track 2
+expect focused_slot 2
+expect active_slot 0
+tap PLAY
+expect queued_slot 2
+wait 1750
+expect active_slot 2
+spin SELECT -1
+expect track 1
+tap OCT-
+expect track 1
+expect focused_slot 2
+expect active_slot 1
+expect queued_slot 0
+tap PLAY
+expect queued_slot 2
+tap PLAY
+expect queued_slot 0
+tap PLAY
+expect queued_slot 2
+wait 2100
+expect active_slot 2
+tap PLAY
+expect active_slot 2
+wait 2100
+expect active_slot 0
+press HOME
+tap PLAY
+release HOME
+expect playing 0
+spin SELECT 1
+expect active_slot 2
+spin SELECT -1
+tap OCT+
+expect selected_velocity 110
+tap FX
+expect view 3
+tap EDIT
+expect view 3
+press GLO
+spin K2 7
+release GLO
+expect selected_pitch 7
+spin ALGO 1
+expect fx_available 1
+spin SELECT 1
+expect track 1
+tap ARP
+expect effect 2
+expect fx_count 1
+tap SEL
+expect view 6
+expect fx_count 1
+tap FX
+expect view 3
+tap FX
+expect fx_detail 1
+spin K1 5
+expect step_fx_a 69
+spin SELECT 1
+expect fx_available 2
+expect selected_fx 2
+expect step_fx_a 69
+expect fx_param 2
+spin K1 2
+expect fx_length 3
+expect step_fx_a 69
+spin K1 -2
+tap FX
+expect fx_detail 0
+spin SELECT 1
+expect fx_available 3
+tap ARP
+expect fx_count 2
+press GLO
+tap ARP
+release GLO
+expect fx_count 1
+tap ARP
+expect fx_count 2
+tap FX
+expect selected_fx 3
+spin PRESET -1
+expect selected_fx 2
+expect step_fx_a 69
+spin PRESET 1
+expect selected_fx 3
+expect fx_param 1
+spin K1 2
+spin K2 -4
+expect step_fx_a 6
+expect step_fx_b 28
+tap ARP
+expect fx_count 2
+tap SEL
+expect view 6
+expect fx_count 2
+tap FX
+expect fx_detail 0
+spin K1 -1
+expect selected_fx 2
+spin K1 1
+expect selected_fx 3
+tap ENV
+expect view 1
+tap SEL
+expect view 6
+tap SEL
+expect param_menu 1
+spin SELECT 1
+expect source 3
+press GLO
+tap SEL
+release GLO
+expect param_menu 0
+expect source 3
+tap SEL
+spin SELECT 1
+tap SEL
+expect source 4
+tap SEL
+spin SELECT -1
+tap SEL
+expect source 3
+spin K2 -10
+expect selected_velocity 110
+spin K2 10
+tap HOME
+tap GLO
+expect view 5
+tapkey w4
+expect track 2
+tapkey w0
+expect track 1
+tap GLO
+expect view 0
+tap GLO
+tap SEL
+expect mix_effect 1
+expect mix_edit 1
+tap FX
+expect mix_edit 0
+spin ALGO 1
+expect mix_available 1
+spin SELECT 1
+expect mix_available 2
+tap SEL
+expect mix_edit 1
+press GLO
+tap SEL
+release GLO
+expect view 5
+tap FX
+spin PRESET -1
+spin K2 -23
+spin K1 9
+expect mix_volume 104
+expect mix_pan 73
+tap FX
+spin ALGO 1
+expect mix_param 1
+spin SELECT 2
+expect mix_param 3
+spin K1 -5
+expect mix_extra 42
+spin K2 -3
+expect mix_extra_2 124
+expect mix_edited 2
+expect mix_param 3
+spin K3 -4
+expect mix_extra_3 123
+spin K4 -2
+expect mix_param 3
+expect mix_extra 42
+expect mix_extra_3 123
+spin SELECT 2
+expect mix_param 5
+expect mix_edited 0
+spin K1 1
+expect mix_extra_3 124
+tap SEL
+expect mix_bypass 1
+tap FX
+tap SAVE
+expect dirty 0
+reboot
+wait 650
+expect selected_pitch 7
+expect effect 2
+expect fx_count 2
+tap FX
+tap FX
+spin PRESET 1
+expect selected_fx 3
+expect step_fx_a 6
+expect step_fx_b 28
+tap HOME
+expect mix_effect 1
+expect mix_volume 104
+expect mix_pan 73
+expect mix_extra 42
+expect mix_bypass 1
+expect selected_velocity 110
+spin SELECT 5
+expect source 0
+expect bank_frames 3584
+tap SEL
+spin SELECT 1
+expect param_focus 1
+tap SEL
+expect param_menu 2
+spin SELECT 1
+expect sample_slot 1
+tap SEL
+expect sample_slot 2
+tap SEL
+spin SELECT -1
+tap SEL
+expect sample_slot 1
+tap FX
+press GLO
+tap ENV
+release GLO
+tap SEL
+expect view 6
+tap LFO
+tapkey w0
+tap ARP
+expect slices 1
+expect selected_velocity 110
+spin K1 40
+tapkey w1
+tap ARP
+expect slices 2
+expect selected_velocity 110
+press GLO
+tap ARP
+release GLO
+expect slices 1
+tap REC
+master 4096
+peakreset
+tapkey w0
+wait 100
+expect peak_db_min -35
+tap ENV
+expect view 1
+tap HOME
+tap ENV
+peakreset
+key 7 down 110
+wait 80
+key 7 up
+expect peak_db_min -35
+tap HOME
+spin SELECT -2
+tap ENV
+expect source 1
+tap REC
+peakreset
+key 7 down 90
+wait 100
+key 7 up
+wait 45
+expect peak_db_min -30
+expect selected_step 2
+tap REC
+tap FX
+tapkey w0
+expect selected_pitch 0
+expect selected_velocity 90
+tap HOME
+tap ENV
+press GLO
+tapkey w0
+tapkey w0
+release GLO
+expect selected_velocity 110
+tap SEQ
+spin PRESET 1
+tapkey w1
+expect song_clips 1
+expect song_clip_slot 2
+spin PRESET -1
+tapkey w1
+expect song_clips 1
+expect song_clip_slot 1
+press GLO
+tapkey w1
+release GLO
+expect song_clips 0
+expect song_clip_slot 0
+tapkey w1
+expect song_clips 1
+expect song_clip_slot 1
+tap PLAY
+wait 3000
+expect playing 1
+wait 1200
+expect playing 0
+tap SAVE
+expect dirty 0
+reboot
+wait 650
+expect song_clips 1
+shot pattern.png
+tap HOME
+spin SELECT 2
+spin PRESET 14
+expect focused_slot 15
+tap OCT-
+expect focused_slot 16
+expect track 3
+tapkey w10
+expect focused_slot 15
+tap OCT-
+expect focused_slot 16
+tap ENV
+expect piano 0
+tap REC
+key 7 down 100
+key 11 down 100
+key 14 down 100
+wait 50
+expect chord_notes 3
+expect selected_step 1
+key 11 up
+key 14 up
+wait 40
+expect selected_step 1
+key 7 up
+wait 45
+expect selected_step 2
+tap REC
+spin SELECT -1
+expect track 3
+expect selected_step 1
+expect chord_notes 3
+tap ENV
+expect piano 1
+tap EDIT
+expect piano 1
+key 19 down 90
+wait 30
+key 19 up
+wait 30
+expect selected_step 1
+expect chord_notes 3
+tap ENV
+expect piano 0
+tap FX
+spin SELECT 13
+tap ARP
+expect effect 14
+spin SELECT 1
+tap ARP
+expect fx_count 2
+tap ENV
+spin K2 -8
+expect hold_milli 496
+press GLO
+spin K2 3
+release GLO
+expect hold_steps 4
+expect hold_milli 3496
+spin K1 8
+expect pattern_length 24
+spin SELECT 16
+expect selected_step 17
+expect notes_first 5
+spin SELECT -1
+expect selected_step 16
+expect notes_first 5
+spin SELECT -15
+expect selected_step 1
+expect notes_first 1
+press GLO
+spin K1 8
+release GLO
+expect pattern_length 24
+expect sync 8
+press GLO
+spin K1 -8
+release GLO
+expect sync 0
+spin K1 -8
+expect pattern_length 16
+tap SEL
+expect fm_edit 1
+expect param_count 16
+spin SELECT 2
+expect param_first 2
+spin K1 4
+expect fm_ratio_2 32
+spin SELECT 2
+expect param_first 4
+spin K4 -31
+expect param_first 4
+expect param_edited 4
+expect fm_sustain 96
+spin PRESET 1
+expect param_first 5
+expect param_edited 0
+expect fm_sustain 96
+spin PRESET 1
+spin K2 10
+expect tone 66
+press GLO
+spin K2 1
+release GLO
+expect tone 56
+tap ENV
+expect fm_edit 0
+tap PLAY
+expect active_slot 16
+expect sequence_voices 3
+wait 245
+expect sequence_voices 3
+tap PLAY
+tap SAVE
+expect dirty 0
+reboot
+wait 650
+spin SELECT 2
+spin PRESET 15
+expect chord_notes 3
+expect effect 14
+expect fx_count 3
+expect hold_steps 4
+expect hold_milli 3496
+expect fm_ratio_2 32
+expect fm_sustain 96
+tap SEQ
+tapkey w4
+expect song_clip_slot 16
+tap ENV
+tap FX
+spin SELECT 3
+tap ARP
+spin SELECT 4
+tap ARP
+expect fx_count 5
+spin K1 8
+press GLO
+tap ARP
+release GLO
+expect fx_count 4
+tap ENV
+tap EDIT
+expect chord_notes 0
+expect selected_velocity 0
+expect fx_count 0
+expect hold_milli 1000
+expect selected_step 1
+tap REC
+tap SEL
+expect view 6
+tap ENV
+tap ENV
+expect piano 1
+tap SEL
+expect view 6
+expect piano 0
+spin ALGO 6
+expect param_count 32
+spin SELECT 20
+expect param_first 20
+tap ENV
+expect view 1
+expect piano 0
+tap HOME
+tap GLO
+spin SELECT 8
+expect mix_available 9
+tap SEL
+expect mix_effect 9
+spin K3 -63
+expect mix_extra 64
+press GLO
+tap SEL
+release GLO
+tap FX
+spin SELECT 1
+tap SEL
+expect mix_effect 10
+spin K3 2
+expect mix_extra 2
+spin K3 10
+expect mix_extra 2
+tap HOME
+spin SELECT 1
+expect track 4
+tap ENV
+spin ALGO 12
+expect source 16
+tap EDIT
+spin SELECT 1
+tap EDIT
+spin SELECT 1
+tap EDIT
+spin SELECT 1
+tap EDIT
+press GLO
+tapkey w0
+tapkey w2
+tapkey w3
+release GLO
+tap FX
+tapkey w0
+spin SELECT -127
+spin SELECT 15
+expect fx_available 16
+tap ARP
+expect selected_fx 16
+tap FX
+spin K1 1
+spin K2 44
+expect step_fx_b 100
+expect tone 56
+spin K3 2
+expect fx_length 3
+tap FX
+tap ARP
+expect fx_count 2
+expect selected_fx 17
+tap FX
+tap PLAY
+expect sequence_tone 100
+wait 186
+expect sequence_tone 100
+wait 125
+expect sequence_tone 56
+tap PLAY
+tap SAVE
+reboot
+wait 650
+spin SELECT 3
+tap FX
+expect fx_count 2
+expect selected_fx 16
+expect fx_length 3
+expect step_fx_b 100
+press GLO
+tap ARP
+release GLO
+expect fx_count 1
+tap ENV
+tap EDIT
+expect fx_count 0

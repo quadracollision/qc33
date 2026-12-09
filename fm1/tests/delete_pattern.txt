@@ -1,0 +1,56 @@
+wait 650
+tap ENV
+press GLO
+tapkey w0
+release GLO
+tap FX
+tap ARP
+spin SELECT 1
+tap ARP
+expect fx_count 2
+tap SEQ
+tapkey w0
+spin PRESET 1
+tapkey w1
+expect song_clips 2
+tap HOME
+spin PRESET -1
+tap PLAY
+press HOME
+tap EDIT
+tap EDIT
+release HOME
+expect selected_velocity 110
+expect song_clips 2
+spin PRESET 2
+tap ENV
+press GLO
+tapkey w0
+release GLO
+tap HOME
+press HOME
+tap EDIT
+tap EDIT
+release HOME
+expect selected_velocity 0
+expect playing 1
+spin PRESET -2
+press HOME
+tap PLAY
+release HOME
+expect playing 0
+press HOME
+tap EDIT
+expect selected_velocity 110
+tap EDIT
+release HOME
+expect selected_velocity 0
+expect fx_count 0
+expect song_clips 1
+expect song_clip_slot 2
+tap SAVE
+reboot
+wait 650
+expect selected_velocity 0
+expect fx_count 0
+expect song_clips 1
