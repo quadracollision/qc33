@@ -49,6 +49,14 @@ python3 base/tools/build.py app
 
 Python 3 with Pillow is needed by the base's font builder. The firmware package is `app/build/blacklang.fwsc`.
 
+`tools/fetch-base.sh` prepares the pinned base with QC-33’s indexed display renderer. The same source builds for the browser with Emscripten:
+
+```sh
+FM1B_EMU="resample midi port" python3 base/tools/build.py app --web
+```
+
+The browser firmware is `app/build/emu/app.wasm`.
+
 ## Virtual FM-1
 
 Run the compiled package in the [Virtual FM-1 emulator](https://github.com/joakimeriksson/fm1-emu/releases/tag/v0.5.1) on Linux x86-64:

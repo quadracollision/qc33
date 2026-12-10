@@ -1,0 +1,204 @@
+--- a/device/gfx.c
++++ b/device/gfx.c
+@@ -19,7 +19,13 @@
+ #define APP_CANVAS_PX (240u * 144u)   /* X0X: the main area, both bands, is 240 x 144 */
+ #endif
+ #define CV_MAX APP_CANVAS_PX      /* (app.h may give less: a WiFi build needs the pool; cv_begin keeps to it) */
+-static uint16_t cv_px[CV_MAX] __attribute__((section(".pool")));
++enum { CV_PALETTE_SIZE = 256, CV_HASH_SIZE = 512, CV_STRIPE_ROWS = 4, CV_STRIPE_PIXELS = 240 * CV_STRIPE_ROWS };
++static uint8_t cv_px[CV_MAX] __attribute__((section(".pool")));
++static uint16_t cv_palette[CV_PALETTE_SIZE], cv_hash[CV_HASH_SIZE];
++static uint16_t cv_strip[CV_STRIPE_PIXELS] __attribute__((aligned(4)));
++static unsigned cv_palette_count;
++static uint8_t cv_raw, cv_overflow;
++static volatile unsigned cv_palette_peak, cv_fallbacks;
+ static uint32_t cv_w, cv_h;
+ static uint32_t cv_cuts;         /* the canvases asked taller than CV_MAX, cut short by cv_begin */
+ static int32_t cv_oy;            /* y offset for graph drawing */
+@@ -61,6 +67,41 @@
+
+ static inline uint16_t swap16(uint32_t c) { return (uint16_t)(((c >> 8) & 0xFFu) | ((c & 0xFFu) << 8)); }
+
++static unsigned cv_index(uint16_t color)
++{
++    uint16_t wire = swap16(color);
++    unsigned slot = ((uint32_t)color * 0x9e3779b1u) >> 23;
++    while (cv_hash[slot]) {
++        unsigned index = cv_hash[slot] - 1u;
++        if (cv_palette[index] == wire)
++            return index;
++        slot = (slot + 1u) & (CV_HASH_SIZE - 1u);
++    }
++    if (cv_palette_count == CV_PALETTE_SIZE) {
++        cv_overflow = 1;
++        return 0;
++    }
++    unsigned index = cv_palette_count++;
++    cv_palette[index] = wire;
++    cv_hash[slot] = (uint16_t)(index + 1u);
++    if (cv_palette_count > cv_palette_peak)
++        cv_palette_peak = cv_palette_count;
++    return index;
++}
++
++static inline uint16_t cv_read_rgb(unsigned pixel)
++{
++    return swap16(cv_raw ? cv_strip[pixel] : cv_palette[cv_px[pixel]]);
++}
++
++static inline void cv_write_rgb(unsigned pixel, uint16_t color)
++{
++    if (cv_raw)
++        cv_strip[pixel] = swap16(color);
++    else
++        cv_px[pixel] = (uint8_t)cv_index(color);
++}
++
+ static void cv_begin(uint32_t w, uint32_t h, uint16_t bg)
+ {
+     uint32_t i, n;
+@@ -74,8 +115,22 @@
+     cv_oy = cv_y0 = 0;
+     cv_y1 = (int32_t)h;
+     n = w * h;
++    cv_raw = cv_overflow = 0;
++    cv_palette_count = 0;
++    for (i = 0; i < CV_HASH_SIZE; i++)
++        cv_hash[i] = 0;
++    (void)cv_index(bg);
+     for (i = 0; i < n; i++)
+-        cv_px[i] = swap16(bg);
++        cv_px[i] = 0;
++}
++
++static void cv_begin_rgb_stripe(uint32_t w, uint32_t h, uint16_t bg)
++{
++    cv_begin(w, h, bg);
++    cv_raw = 1;
++    uint16_t wire = swap16(bg);
++    for (unsigned i = 0; i < w * h; i++)
++        cv_strip[i] = wire;
+ }
+
+ /* X0X: draw the next things as if the canvas were rows y0 .. y0+h-1 alone (one band of a
+@@ -86,26 +141,47 @@
+     cv_y1 = y0 + h;
+ }
+
+-static void cv_blit(uint32_t x, uint32_t y) { lcd_blit(x, y, cv_w, cv_h, cv_px); }
+-
+-/* canvas rows r0 .. cv_h-1 only, to screen row y + r0 */
+ static void cv_blit_from(uint32_t x, uint32_t y, uint32_t r0)
+ {
+-    if (r0 < cv_h)
+-        lcd_blit(x, y + r0, cv_w, cv_h - r0, cv_px + r0 * cv_w);
++    if (r0 >= cv_h)
++        return;
++    if (cv_raw) {
++        lcd_blit(x, y + r0, cv_w, cv_h - r0, cv_strip + r0 * cv_w);
++        return;
++    }
++#if !defined(PLAT_HOST) && !FM1B_MIRROR
++    lcd_window(x, y + r0, x + cv_w - 1u, y + cv_h - 1u);
++#endif
++    unsigned rows = (CV_STRIPE_PIXELS / 2u) / cv_w;
++    unsigned buffer = 0;
++    for (unsigned row = r0; row < cv_h; row += rows) {
++        unsigned height = cv_h - row < rows ? cv_h - row : rows;
++        unsigned count = cv_w * height;
++        const uint8_t *src = cv_px + row * cv_w;
++        uint16_t *strip = cv_strip + buffer * (CV_STRIPE_PIXELS / 2u);
++        for (unsigned i = 0; i < count; i++)
++            strip[i] = cv_palette[src[i]];
++#if !defined(PLAT_HOST) && !FM1B_MIRROR
++        lcd_data(strip, count * sizeof strip[0]);
++#else
++        lcd_blit(x, y + row, cv_w, height, strip);
++#endif
++        buffer ^= 1u;
++    }
+ }
+
++static void cv_blit(uint32_t x, uint32_t y) { cv_blit_from(x, y, 0); }
++
+ static inline void cv_pset(int32_t x, int32_t y, uint16_t c)
+ {
+     y += cv_oy;
+     if ((uint32_t)x < cv_w && y >= cv_y0 && y < cv_y1)
+-        cv_px[(uint32_t)y * cv_w + (uint32_t)x] = swap16(c);
++        cv_write_rgb((uint32_t)y * cv_w + (uint32_t)x, c);
+ }
+
+ static void cv_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)
+ {
+     int32_t x1 = x + w, y1 = y + h + cv_oy, i;
+-    uint16_t sc = swap16(c);
+     y += cv_oy;                             /* clipped once, then filled row by row */
+     if (x < 0)
+         x = 0;
+@@ -115,9 +191,19 @@
+         x1 = (int32_t)cv_w;
+     if (y1 > cv_y1)
+         y1 = cv_y1;
+-    for (; y < y1; y++)
+-        for (i = x; i < x1; i++)
+-            cv_px[(uint32_t)y * cv_w + (uint32_t)i] = sc;
++    if (x >= x1 || y >= y1)
++        return;
++    if (cv_raw) {
++        uint16_t wire = swap16(c);
++        for (; y < y1; y++)
++            for (i = x; i < x1; i++)
++                cv_strip[(uint32_t)y * cv_w + (uint32_t)i] = wire;
++    } else {
++        uint8_t index = (uint8_t)cv_index(c);
++        for (; y < y1; y++)
++            for (i = x; i < x1; i++)
++                cv_px[(uint32_t)y * cv_w + (uint32_t)i] = index;
++    }
+ }
+
+ static void cv_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)
+@@ -234,20 +320,20 @@
+             (void)bpr;
+             for (j = y0; ca && j < y1; j++) {
+                 const uint8_t *ar = ca + (uint32_t)j * w;
+-                uint16_t *row = &cv_px[(uint32_t)(by + j) * cv_w];
++                unsigned row = (uint32_t)(by + j) * cv_w;
+                 for (i = x0; i < x1; i++) {
+                     uint32_t a = ar[i];
+-                    uint16_t *p = &row[(uint32_t)(bx + i)];
++                    unsigned pixel = row + (uint32_t)(bx + i);
+                     if (!a)
+                         continue;
+                     if (a == 15u) {
+-                        *p = swap16(c);
++                        cv_write_rgb(pixel, c);
+                     } else {
+-                        uint32_t bg = swap16(*p);
++                        uint32_t bg = cv_read_rgb(pixel);
+                         uint32_t br = bg >> 11, bgg = (bg >> 5) & 63u, bb = bg & 31u;
+                         uint32_t nr = (r * a + br * (15u - a)) / 15u, ng = (g * a + bgg * (15u - a)) / 15u,
+                                  nb = (b * a + bb * (15u - a)) / 15u;
+-                        *p = swap16((nr << 11) | (ng << 5) | nb);
++                        cv_write_rgb(pixel, (uint16_t)((nr << 11) | (ng << 5) | nb));
+                     }
+                 }
+             }
+@@ -280,13 +366,13 @@
+                 if (!a || (uint32_t)px >= cv_w || py < cv_y0 || py >= cv_y1)
+                     continue;
+                 if (a == 15u) {
+-                    cv_px[(uint32_t)py * cv_w + (uint32_t)px] = swap16(c);
++                    cv_write_rgb((uint32_t)py * cv_w + (uint32_t)px, c);
+                 } else {
+-                    uint32_t bg = swap16(cv_px[(uint32_t)py * cv_w + (uint32_t)px]);
++                    uint32_t bg = cv_read_rgb((uint32_t)py * cv_w + (uint32_t)px);
+                     uint32_t br = bg >> 11, bgg = (bg >> 5) & 63u, bb = bg & 31u;
+                     uint32_t nr = (r * a + br * (15u - a)) / 15u, ng = (g * a + bgg * (15u - a)) / 15u,
+                              nb = (b * a + bb * (15u - a)) / 15u;
+-                    cv_px[(uint32_t)py * cv_w + (uint32_t)px] = swap16((nr << 11) | (ng << 5) | nb);
++                    cv_write_rgb((uint32_t)py * cv_w + (uint32_t)px, (uint16_t)((nr << 11) | (ng << 5) | nb));
+                 }
+             }
+         x += f->adv[gi];

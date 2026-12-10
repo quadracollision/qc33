@@ -591,7 +591,17 @@ static void bl_draw(void)
     for (int row = 0; row < 240; row += BL_SCREEN_ROWS) {
         bl_begin_screen_band(row);
         lights = bl_draw_panel(&frame, message);
-        cv_blit(0, (unsigned)row);
+        if (!cv_overflow) {
+            cv_blit(0, (unsigned)row);
+            continue;
+        }
+        cv_fallbacks++;
+        for (int y = row; y < row + BL_SCREEN_ROWS; y += CV_STRIPE_ROWS) {
+            cv_begin_rgb_stripe(240, CV_STRIPE_ROWS, BL_BG);
+            cv_oy = -y;
+            lights = bl_draw_panel(&frame, message);
+            cv_blit(0, (unsigned)y);
+        }
     }
     cv_oy = 0;
     static const uint8_t mode_button[] = {B_HOME, B_ENV, B_SEQ, B_FX, B_LFO, B_GLO, B_SEL, B_SAVE};
