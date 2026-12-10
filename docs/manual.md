@@ -41,7 +41,7 @@ Press **HOME** to see the pattern columns. Turn **SELECT** to move across tracks
 
 Press **ENV** from Home. Turn **SELECT** to choose a step. Turn **ALGO** to choose the pattern instrument. Hold **GLO** while turning **ALGO** to jump between instrument groups.
 
-Press **REC** to enter notes. Play one key or hold up to five together for a chord. Playing a pitch already on that step removes it. With playback stopped, releasing all held keys advances to the next step. Turn **SELECT** back to revisit a step. While recording during playback, the first key lands at the playhead. With REC off, the screen shows the note or drum name for each held key.
+Press **REC** to enter notes. Play one key or hold up to five together for a chord. The hold is captured when you release the keys. A chord shares one hold, measured from the first recorded key press to the last release. Playing a pitch already on that step removes it. With playback stopped, releasing all held keys advances to the next step. Turn **SELECT** back to revisit a step. While recording during playback, the first key lands at the playhead. With REC off, the screen shows the note or drum name for each held key.
 
 | Control | Use |
 | --- | --- |

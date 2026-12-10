@@ -1,0 +1,58 @@
+wait 650
+tap ENV
+tap REC
+key 7 down 100
+wait 45
+key 7 up
+wait 20
+expect selected_step 2
+spin SELECT -1
+expect hold_milli 354
+
+spin SELECT 1
+key 7 down 100
+key 11 down 100
+wait 90
+key 11 up
+wait 230
+expect selected_step 2
+key 7 up
+wait 20
+expect selected_step 3
+spin SELECT -1
+expect chord_notes 2
+expect hold_milli 2591
+
+key 11 down 100
+wait 40
+key 11 up
+wait 20
+spin SELECT -1
+expect chord_notes 1
+expect hold_milli 2591
+tap REC
+tap SAVE
+reboot
+wait 650
+tap ENV
+expect hold_milli 354
+spin SELECT 1
+expect hold_milli 2591
+
+spin PRESET 1
+press GLO
+spin K1 8
+release GLO
+tap REC
+tap PLAY
+expect playing 1
+expect step 1
+key 7 down 100
+wait 350
+expect step 2
+key 7 up
+wait 20
+expect selected_step 1
+expect hold_milli 1402
+spin SELECT 1
+expect selected_velocity 0

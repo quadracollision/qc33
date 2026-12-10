@@ -483,6 +483,20 @@ static void bl_press(unsigned button)
     }
 }
 
+/* Call with audio locked. Hold is measured in 127ths of a step. */
+static int bl_set_note_hold(unsigned track, unsigned slot, unsigned step, unsigned length)
+{
+    if (length == 127) {
+        bl_remove_fx(track, slot, step, BL_GATE);
+        return 1;
+    }
+    unsigned extra = (length - 1u) / 127u;
+    if (bl_apply_fx(track, slot, step, BL_GATE, (uint8_t)(length - extra * 127u), (uint8_t)extra))
+        return 1;
+    app_say("Project step FX list is full", "");
+    return 0;
+}
+
 static void bl_turn(unsigned encoder, int delta)
 {
     bl_ui.delete_until = 0;
@@ -563,15 +577,7 @@ static void bl_turn(unsigned encoder, int delta)
             int unit = encoder == EN_K2 ? shift ? 127 : 8 : 1;
             int before = gate.effect ? gate.b * 127 + gate.a : 127;
             unsigned length = (unsigned)clamp(before + delta * unit, 1, BL_STEPS * 127);
-            uint8_t extra = (uint8_t)((length - 1u) / 127u);
-            uint8_t fraction = (uint8_t)(length - extra * 127u);
-            changed = (int)length != before;
-            if (changed && length == 127) {
-                bl_remove_fx(track, slot, bl_ui.step, BL_GATE);
-            } else if (changed && !bl_apply_fx(track, slot, bl_ui.step, BL_GATE, fraction, extra)) {
-                app_say("Project step FX list is full", "");
-                changed = 0;
-            }
+            changed = (int)length != before && bl_set_note_hold(track, slot, bl_ui.step, length);
         } else if (encoder == EN_K1 && shift && !bl_ui.piano)
             p->sync = (uint8_t)clamp(p->sync + delta, 0, BL_STEPS);
         else if (encoder == EN_K2 && shift)
@@ -597,6 +603,8 @@ static void bl_turn(unsigned encoder, int delta)
     plat_unlock(lock);
 }
 
+enum { RECORD_FULL, RECORD_REMOVED, RECORD_ADDED };
+
 static int bl_toggle_recorded_note(unsigned track, unsigned slot, unsigned index, const bl_step_t *note)
 {
     bl_step_t *step = &project.patterns[track][slot].steps[index];
@@ -606,18 +614,18 @@ static int bl_toggle_recorded_note(unsigned track, unsigned slot, unsigned index
         step->velocity = note->velocity;
         if (chord)
             *chord = chords[--chord_count];
-        return 1;
+        return RECORD_ADDED;
     }
     if (step->pitch == note->pitch) {
         if (!chord) {
             step->velocity = 0;
             step->pitch = 0;
-            return 1;
+            return RECORD_REMOVED;
         }
         step->pitch = chord->pitch[--chord->count];
         if (!chord->count)
             *chord = chords[--chord_count];
-        return 1;
+        return RECORD_REMOVED;
     }
     if (chord) {
         for (unsigned i = 0; i < chord->count; i++)
@@ -625,18 +633,33 @@ static int bl_toggle_recorded_note(unsigned track, unsigned slot, unsigned index
                 chord->pitch[i] = chord->pitch[--chord->count];
                 if (!chord->count)
                     *chord = chords[--chord_count];
-                return 1;
+                return RECORD_REMOVED;
             }
         if (chord->count == BL_CHORD_EXTRA)
-            return 0;
+            return RECORD_FULL;
     } else {
         if (chord_count == BL_CHORD_STEPS)
-            return 0;
+            return RECORD_FULL;
         chord = &chords[chord_count++];
         *chord = (bl_chord_t){.track = track, .slot = slot, .step = index};
     }
     chord->pitch[chord->count++] = note->pitch;
-    return 1;
+    return RECORD_ADDED;
+}
+
+static void bl_finish_recorded_hold(void)
+{
+    unsigned rate = bl_ui.record_hold_rate;
+    uint32_t elapsed = plat_ms() - bl_ui.record_hold_start;
+    unsigned max_ms = BL_STEPS * 240000u / rate;
+    if (elapsed > max_ms)
+        elapsed = max_ms;
+    unsigned length = (elapsed * rate * 127u + 120000u) / 240000u;
+    uint32_t lock = plat_lock();
+    unsigned track = bl_ui.track;
+    if (bl_set_note_hold(track, bl_ui.slot[track], bl_ui.step, length ? length : 1u))
+        bl_ui.dirty = 1;
+    plat_unlock(lock);
 }
 
 static void bl_play_key(unsigned key)
@@ -670,8 +693,16 @@ static void bl_play_key(unsigned key)
         return;
     }
     if (bl_ui.record) {
-        chord_full = !bl_toggle_recorded_note(track, slot, bl_ui.step, &s);
+        int result = bl_toggle_recorded_note(track, slot, bl_ui.step, &s);
+        chord_full = result == RECORD_FULL;
         bl_ui.record_keys |= 1u << key;
+        if (result == RECORD_ADDED && bl_ui.view == VIEW_KEYS && !bl_ui.piano) {
+            if (!bl_ui.record_hold_keys) {
+                bl_ui.record_hold_start = plat_ms();
+                bl_ui.record_hold_rate = project.bpm * (p->sync ? p->sync : p->length);
+            }
+            bl_ui.record_hold_keys |= 1u << key;
+        }
         if (!chord_full)
             bl_ui.dirty = 1;
     } else if (bl_ui.view == VIEW_KEYS && !bl_ui.piano) {
@@ -786,11 +817,18 @@ static void bl_input(void)
         }
     }
     if (bl_ui.record_keys) {
+        if (bl_ui.record_hold_keys) {
+            bl_ui.record_hold_keys &= keys;
+            if (!bl_ui.record_hold_keys)
+                bl_finish_recorded_hold();
+        }
         bl_ui.record_keys &= keys;
         if (!bl_ui.record_keys && bl_ui.record_advance) {
             bl_ui.step = (uint8_t)((bl_ui.step + 1u) % bl_selected_pattern()->length);
             bl_scroll_notes();
         }
+    } else {
+        bl_ui.record_hold_keys = 0;
     }
     int toggle_steps = bl_ui.view == VIEW_KEYS && !bl_ui.piano && (buttons & (1u << B_GLO));
     for (unsigned k = 0; k < NKEYS; k++) {

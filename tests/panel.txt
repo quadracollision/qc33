@@ -416,18 +416,18 @@ expect piano 0
 tap FX
 spin SELECT 13
 tap ARP
-expect effect 14
+expect selected_fx 14
 spin SELECT 1
 tap ARP
-expect fx_count 2
+expect fx_count 3
 tap ENV
 spin K2 -8
-expect hold_milli 496
+expect hold_milli 283
 press GLO
 spin K2 3
 release GLO
 expect hold_steps 4
-expect hold_milli 3496
+expect hold_milli 3283
 spin K1 8
 expect pattern_length 24
 spin SELECT 16
@@ -489,10 +489,10 @@ wait 650
 spin SELECT 2
 spin PRESET 15
 expect chord_notes 3
-expect effect 14
+expect effect 11
 expect fx_count 3
 expect hold_steps 4
-expect hold_milli 3496
+expect hold_milli 3283
 expect fm_ratio_2 32
 expect fm_sustain 96
 tap SEQ

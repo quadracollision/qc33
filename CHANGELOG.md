@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.3
+
+- Notes REC captures how long you hold a note, including short taps and holds across multiple steps. It works while stopped and during pattern playback and uses the pattern’s tempo and Sync setting.
+- A chord shares one hold, measured from the first recorded key press to the last release. Removing an existing pitch with REC leaves the other notes’ hold intact.
+- Recorded holds appear on the Notes grid, can be adjusted with K2, and are kept when you save the project.
+
 ## v0.1.2
 
 - Step FX and the Home Mixer share effect controls. SELECT browses effects or parameters, PRESET selects an applied effect or insert, ARP adds, and EDIT removes. FX opens or closes the parameter view, where K1–K4 edit from the highlighted parameter onward.
