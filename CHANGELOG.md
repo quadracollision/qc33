@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.4
 
 - Keep the mixer effect picker closed until SELECT is turned. Use ARP to add an insert and SEL to bypass an effect while editing it.
 - Hide applied effects from the selected step’s Available list until they are removed. Synth Mod can still use four slots.

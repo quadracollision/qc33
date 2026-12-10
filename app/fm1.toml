@@ -1,4 +1,12 @@
 name = "blacklang"
+title = "QC-33"
+author = "QuadraCollision"
+licence = "MPL-2.0"
+tagline = "Eight-track groovebox for the M-VAVE FM-1"
+repo = "https://github.com/quadracollision/qc33"
+site = "https://margeux.com/qc-33.html"
+install = "https://margeux.com/qc-33.html"
+screenshot = "docs/card.png"
 id_prefix = "FM-1_8461"
 usb_manufacturer = "BlackLang"
 usb_product = "BlackLang FM-1"
@@ -12,4 +20,4 @@ gen = [
     "../tools/wavetable_header.py {gen}/blacklang_wavetable.h",
 ]
 tags = ["sequencer", "sampler", "synth"]
-description = "BlackLang pattern sequencer with sample and synthesizer tracks for the FM-1."
+description = "An eight-track sequencer with playable synths, drum kits, and a live sampler for the M-VAVE FM-1."
