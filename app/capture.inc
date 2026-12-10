@@ -1,7 +1,7 @@
 /* Record into RAM, then publish the new sample through the bank's two-copy store. */
 
 enum { BL_TAKE_BYTES = 11025, BL_TAKE_RATE_DIV = 4, BL_TAKE_FRAMES = BL_TAKE_BYTES * 2 };
-static uint8_t bl_take[BL_TAKE_BYTES] PLAT_POOL;
+static uint8_t bl_take[BL_TAKE_BYTES] PLAT_SPARE;
 static struct {
     volatile unsigned count;
     unsigned limit, group;

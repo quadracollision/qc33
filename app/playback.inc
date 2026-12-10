@@ -2,6 +2,10 @@
 
 static float master_smooth, limiter_gain;
 
+enum { BL_VOICE_WORK = 44, BL_RECOVERY_BLOCKS = BL_RATE / APP_BLOCK };
+static unsigned voice_budget = BL_VOICE_WORK;
+static unsigned voice_recovery;
+
 static uint32_t track_start[BL_TRACKS];
 static uint32_t early_at[BL_TRACKS];
 
@@ -31,21 +35,6 @@ static int bl_clip_at(unsigned track, uint32_t beat_tick)
             match = (int)i;
     }
     return match;
-}
-
-static void bl_make_factory_samples(void)
-{
-    for (unsigned i = 0; i < 2; i++) {
-        bl_pattern_t p = {.source = i == 0 ? BL_SNARE : BL_KICK, .volume = 127, .pan = 64, .tone = 83, .decay = 39};
-        bl_step_t step = {.velocity = 127};
-        bl_voice_t v;
-        bl_voice_start(&v, &p, &step, 0, 0, 0, i == 0 ? 77 : 56, 0, 0, 0);
-        for (unsigned j = 0; j < BL_FACTORY_FRAMES; j++) {
-            float value = bl_voice_next(&v);
-            value = (value + bl_voice_next(&v)) * 0.5f;
-            factory_samples[i][j] = bl_encode_mulaw((int)(value * 29000.0f));
-        }
-    }
 }
 
 static void bl_release(uint8_t origin, int note, int track)
@@ -131,6 +120,54 @@ static void bl_start_ramp(bl_voice_t *voice, unsigned source, const bl_step_fx_t
     }
 }
 
+/* Six-operator FM and the heavier oscillator banks cost more per audio frame. */
+static unsigned bl_voice_work(unsigned source)
+{
+    switch (source) {
+    case BL_FM6:
+        return 5;
+    case BL_SUPERSAW: case BL_GRAIN_CLOUD:
+        return 4;
+    case BL_FM_STACK: case BL_FM_DUAL: case BL_FM_BELL: case BL_FM_BRASS:
+    case BL_MODAL: case BL_BOWED: case BL_REED: case BL_WAVE_TERRAIN: case BL_TINES:
+        return 3;
+    default:
+        return 2;
+    }
+}
+
+static bl_voice_t *bl_pick_voice(unsigned reserve)
+{
+    for (;;) {
+        bl_voice_t *free_slot = 0, *oldest = 0;
+        unsigned work = reserve;
+        for (unsigned i = 0; i < BL_VOICES; i++) {
+            bl_voice_t *v = &voices[i];
+            if (!v->active) {
+                if (!free_slot)
+                    free_slot = v;
+                continue;
+            }
+            work += bl_voice_work(v->source);
+            if (!oldest || (v->release_age && !oldest->release_age) ||
+                (!!v->release_age == !!oldest->release_age && v->age > oldest->age))
+                oldest = v;
+        }
+        if (!oldest || (work <= voice_budget && (free_slot || !reserve)))
+            return free_slot;
+        oldest->active = 0;
+        bl_wave.voices &= ~(1u << (unsigned)(oldest - voices));
+    }
+}
+
+void app_overload(void)
+{
+    if (voice_budget > 8u)
+        voice_budget -= 4u;
+    voice_recovery = BL_RECOVERY_BLOCKS;
+    bl_pick_voice(0);
+}
+
 static bl_voice_t *bl_trigger_fx(const bl_pattern_t *p, const bl_step_t *step, uint8_t track, uint8_t origin,
                                 uint32_t frames, const bl_step_fx_t *fx, const bl_patch_t *patch)
 {
@@ -138,7 +175,7 @@ static bl_voice_t *bl_trigger_fx(const bl_pattern_t *p, const bl_step_t *step, u
         for (uint32_t i = 0; i < BL_VOICES; i++) {
             if (voices[i].active && voices[i].track == track && voices[i].origin == origin) {
                 bl_voice_release(&voices[i]);
-                voices[i].release_frames = 64;
+                bl_voice_set_release(&voices[i], 64);
             }
         }
         return 0;
@@ -148,7 +185,7 @@ static bl_voice_t *bl_trigger_fx(const bl_pattern_t *p, const bl_step_t *step, u
         for (unsigned i = 0; i < BL_VOICES; i++) {
             bl_voice_t *v = &voices[i];
             if (v->active && v->track == track && bl_source_is_kit(v->instrument) && v->note % BL_DRUM_PADS == 10) {
-                v->release_frames = 160;
+                bl_voice_set_release(v, 160);
                 bl_voice_release(v);
             }
         }
@@ -161,16 +198,7 @@ static bl_voice_t *bl_trigger_fx(const bl_pattern_t *p, const bl_step_t *step, u
         return 0;
     if (origin != ORIGIN_SEQ)
         bl_release(origin, note, track);
-    bl_voice_t *choice = &voices[0];
-    for (uint32_t i = 0; i < BL_VOICES; i++) {
-        bl_voice_t *v = &voices[i];
-        if (!v->active) {
-            choice = v;
-            break;
-        }
-        if (v->age > choice->age)
-            choice = v;
-    }
+    bl_voice_t *choice = bl_pick_voice(bl_voice_work(p->source));
     bl_wave.voices &= ~(1u << (unsigned)(choice - voices));
     int mulaw = bl_samples_are_mulaw();
     int modulated = 0;
@@ -209,7 +237,7 @@ static void bl_release_sequence(int track)
         bl_voice_t *v = &voices[i];
         if (v->active && v->origin == ORIGIN_SEQ && (track < 0 || v->track == track)) {
             bl_voice_release(v);
-            v->release_frames = 88;
+            bl_voice_set_release(v, 88);
         }
     }
 }
@@ -347,16 +375,50 @@ static int32_t bl_audio24(float s)
     return (int32_t)(s * 8388607.0f);
 }
 
+typedef struct {
+    bl_voice_t *voice;
+    float (*next)(bl_voice_t *);
+    uint32_t wave_bit;
+} bl_render_voice_t;
+
+static int bl_plain_sample(const bl_voice_t *v)
+{
+    return v->instrument == BL_SAMPLE && v->source == BL_SAMPLE && v->speed > 0.0f &&
+           v->pitch_lock == 1.0f && !v->effects && !v->gate && !v->release_age && !v->repeat &&
+           !v->delay && !v->ramp_left && !v->pitch_left && !v->slide_frames && !v->ratchet_hits &&
+           !v->fade_in && !v->fade_out;
+}
+
+/* Blocks and sequencer ticks refresh the renderer after voice state changes. */
+static unsigned bl_render_voice_list(bl_render_voice_t active[BL_VOICES])
+{
+    unsigned count = 0;
+    for (unsigned i = 0; i < BL_VOICES; i++) {
+        bl_voice_t *v = &voices[i];
+        if (v->active) {
+            active[count++] = (bl_render_voice_t){
+                v, bl_plain_sample(v) ? bl_voice_next_plain_sample : bl_voice_next, 1u << i
+            };
+        }
+    }
+    return count;
+}
+
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
+    if (voice_recovery && !--voice_recovery && voice_budget < BL_VOICE_WORK) {
+        voice_budget++;
+        voice_recovery = BL_RECOVERY_BLOCKS;
+    }
     const uint32_t minute = 60u * BL_RATE;
     const uint32_t tempo = project.bpm * BL_BEAT;
     const float master = (float)master_q12 / 4096.0f;
     const int32_t *monitor = bl_capture_running && bl_capture.usb ? plat_usb_audio_in() : 0;
     unsigned mixed = 0;
     unsigned mix_tracks[BL_TRACKS], mix_count = 0;
+    bl_mix_plan_t mix_plans[BL_TRACKS];
     for (unsigned t = 0; t < BL_TRACKS; t++)
-        if (bl_mix_enabled(&mixer[t], mix_detail[t])) {
+        if (bl_mix_prepare(t, &mixer[t], mix_detail[t], &mix_plans[mix_count])) {
             mixed |= 1u << t;
             mix_tracks[mix_count++] = t;
         }
@@ -370,6 +432,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         transport_start = 0;
         bl_tick();
     }
+    bl_render_voice_t active[BL_VOICES];
+    unsigned voice_count = bl_render_voice_list(active);
     for (uint32_t i = 0; i < n; i++) {
         float l = 0.0f, r = 0.0f;
         float wave = 0.0f;
@@ -382,15 +446,23 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                 tick_phase -= minute;
                 tick++;
                 bl_tick();
+                voice_count = bl_render_voice_list(active);
             }
         }
-        for (uint32_t j = 0; j < BL_VOICES; j++) {
-            bl_voice_t *v = &voices[j];
-            if (v->active) {
-                float sample = bl_voice_next(v);
+        if (!mixed && !bl_wave.voices) {
+            for (unsigned j = 0; j < voice_count; j++) {
+                bl_voice_t *v = active[j].voice;
+                float sample = active[j].next(v);
+                l += (sample + v->side) * v->gain_l;
+                r += (sample - v->side) * v->gain_r;
+            }
+        } else {
+            for (unsigned j = 0; j < voice_count; j++) {
+                bl_voice_t *v = active[j].voice;
+                float sample = active[j].next(v);
                 float left = (sample + v->side) * v->gain_l;
                 float right = (sample - v->side) * v->gain_r;
-                if (bl_wave.voices & (1u << j))
+                if (bl_wave.voices & active[j].wave_bit)
                     wave += left + right;
                 if (mixed & (1u << v->track)) {
                     tracks_l[v->track] += left;
@@ -405,10 +477,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             bl_wave_render(wave);
         for (unsigned j = 0; j < mix_count; j++) {
             unsigned t = mix_tracks[j];
-            bl_mix_run(t, &mixer[t], mix_detail[t], &tracks_l[t], &tracks_r[t]);
+            bl_mix_run(t, &mix_plans[j], &tracks_l[t], &tracks_r[t]);
             l += tracks_l[t];
             r += tracks_r[t];
         }
+        /* Give the summed instrument mix 2 dB before it reaches the limiter. */
+        l *= 0.7943282f;
+        r *= 0.7943282f;
         if (monitor) {
             l += (float)monitor[i * 2u] * (1.0f / 8388608.0f);
             r += (float)monitor[i * 2u + 1u] * (1.0f / 8388608.0f);

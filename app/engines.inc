@@ -7,13 +7,13 @@ static inline float bl_op(float *phase, float step, float modulation)
 {
     if (step > 0.47f)
         step = 0.47f;
-    *phase = bl_wrap(*phase + step);
-    return bl_sine(bl_wrap(*phase + modulation));
+    *phase = bl_advance_phase(*phase, step);
+    return bl_sine(*phase + modulation);
 }
 
 static inline float bl_partial(float phase, float step, unsigned multiple)
 {
-    return step * multiple < 0.47f ? bl_sine(bl_wrap(phase * multiple)) : 0.0f;
+    return step * multiple < 0.47f ? bl_sine(phase * multiple) : 0.0f;
 }
 
 static float bl_ring_mode(float *phase, float rate)
@@ -155,6 +155,28 @@ static inline float bl_fm_op(bl_voice_t *v, unsigned op, float inc, float modula
     return bl_operator_amplitude(v, op, bl_op(&v->op[op - 1u], inc, modulation));
 }
 
+static inline float bl_fm6_op(bl_voice_t *v, unsigned op, float inc, float modulation, int envelopes)
+{
+    float signal = bl_op(&v->op[op - 1u], inc, modulation);
+    return envelopes ? bl_operator_amplitude(v, op, signal) : signal;
+}
+
+/* Specialize the default patch so its six operators skip envelope checks. */
+static inline __attribute__((always_inline)) float bl_fm6(bl_voice_t *v, float inc, float depth, int envelopes)
+{
+    const float *m = v->fm;
+    float mod1 = bl_fm6_op(v, 1, inc * m[FM_RATIO_2], 0.0f, envelopes);
+    float mod2 = bl_fm6_op(v, 2, inc * m[FM_RATIO_3], mod1 * depth * m[FM_INDEX_1], envelopes);
+    float carrier1 = bl_sine(v->phase + mod2 * depth * m[FM_INDEX_2]);
+    if (envelopes)
+        carrier1 = bl_operator_amplitude(v, 0, carrier1);
+    float feedback = bl_fm6_op(v, 3, inc * m[FM_RATIO_4], v->feedback * depth * m[FM_FEEDBACK], envelopes);
+    v->feedback = (v->feedback + feedback) * 0.5f;
+    float mod3 = bl_fm6_op(v, 4, inc * m[FM_RATIO_5], feedback * depth * m[FM_INDEX_3], envelopes);
+    float carrier2 = bl_fm6_op(v, 5, inc * m[FM_RATIO_6], mod3 * depth * m[FM_INDEX_4], envelopes);
+    return carrier1 * (1.0f - m[FM_BLEND]) + m[FM_BLEND] * carrier2;
+}
+
 static float bl_extended_fm(bl_voice_t *v, float inc)
 {
     float p = v->phase;
@@ -166,41 +188,36 @@ static float bl_extended_fm(bl_voice_t *v, float inc)
         a = bl_fm_op(v, 1, inc * m[FM_RATIO_2], 0.0f);
         b = bl_fm_op(v, 2, inc * m[FM_RATIO_3], a * depth * m[FM_INDEX_1]);
         c = bl_fm_op(v, 3, inc * m[FM_RATIO_4], b * depth * m[FM_INDEX_2]);
-        return bl_operator_amplitude(v, 0, bl_sine(bl_wrap(p + c * depth * m[FM_INDEX_3])));
+        return bl_operator_amplitude(v, 0, bl_sine(p + c * depth * m[FM_INDEX_3]));
     case BL_FM_DUAL:
         a = bl_fm_op(v, 1, inc * m[FM_RATIO_2], 0.0f);
         b = bl_fm_op(v, 2, inc * m[FM_RATIO_3], 0.0f);
         c = bl_fm_op(v, 3, inc * m[FM_RATIO_4], b * depth * m[FM_INDEX_2]);
-        return (1.0f - m[FM_BLEND]) * bl_operator_amplitude(v, 0, bl_sine(bl_wrap(p + a * depth * m[FM_INDEX_1]))) +
+        return (1.0f - m[FM_BLEND]) * bl_operator_amplitude(v, 0, bl_sine(p + a * depth * m[FM_INDEX_1])) +
                m[FM_BLEND] * c;
     case BL_FM_FEEDBACK:
         a = bl_fm_op(v, 1, inc * m[FM_RATIO_2], v->feedback * depth * m[FM_FEEDBACK]);
         v->feedback = (v->feedback + a) * 0.5f;
-        return bl_operator_amplitude(v, 0, bl_sine(bl_wrap(p + a * depth * m[FM_INDEX_1])));
+        return bl_operator_amplitude(v, 0, bl_sine(p + a * depth * m[FM_INDEX_1]));
     case BL_FM_BELL:
         v->color_env *= 1.0f - m[FM_COLOR_TIME];
         a = bl_fm_op(v, 1, inc * m[FM_RATIO_2], 0.0f);
         b = bl_fm_op(v, 2, inc * m[FM_RATIO_3], a * depth * v->color_env * m[FM_INDEX_1]);
         c = bl_fm_op(v, 3, inc * m[FM_RATIO_4], b * depth * (0.108108f + v->color_env) * m[FM_INDEX_2]);
-        return (1.0f - m[FM_BLEND]) * bl_operator_amplitude(v, 0, bl_sine(bl_wrap(p + a * depth * (0.15f + v->color_env) * m[FM_INDEX_3]))) +
+        return (1.0f - m[FM_BLEND]) * bl_operator_amplitude(v, 0, bl_sine(p + a * depth * (0.15f + v->color_env) * m[FM_INDEX_3])) +
                m[FM_BLEND] * c;
     case BL_FM_BRASS:
         v->color_env += (1.0f - v->color_env) * m[FM_COLOR_TIME];
         a = bl_fm_op(v, 1, inc * m[FM_RATIO_2], 0.0f);
         b = bl_fm_op(v, 2, inc * m[FM_RATIO_3], 0.0f);
-        return bl_operator_amplitude(v, 0, bl_sine(bl_wrap(p + (0.3125f + v->color_env) * m[FM_INDEX_1] * depth * (a + b * m[FM_INDEX_2]))));
+        return bl_operator_amplitude(v, 0, bl_sine(p + (0.3125f + v->color_env) * m[FM_INDEX_1] * depth * (a + b * m[FM_INDEX_2])));
     case BL_FM6:
-        a = bl_fm_op(v, 1, inc * m[FM_RATIO_2], 0.0f);
-        b = bl_fm_op(v, 2, inc * m[FM_RATIO_3], a * depth * m[FM_INDEX_1]);
-        c = bl_operator_amplitude(v, 0, bl_sine(bl_wrap(p + b * depth * m[FM_INDEX_2])));
-        a = bl_fm_op(v, 3, inc * m[FM_RATIO_4], v->feedback * depth * m[FM_FEEDBACK]);
-        v->feedback = (v->feedback + a) * 0.5f;
-        b = bl_fm_op(v, 4, inc * m[FM_RATIO_5], a * depth * m[FM_INDEX_3]);
-        return c * (1.0f - m[FM_BLEND]) +
-               m[FM_BLEND] * bl_fm_op(v, 5, inc * m[FM_RATIO_6], b * depth * m[FM_INDEX_4]);
+        if (v->operator_env_mask)
+            return bl_fm6(v, inc, depth, 1);
+        return bl_fm6(v, inc, depth, 0);
     case BL_FM_FOLD:
         a = bl_fm_op(v, 1, inc * m[FM_RATIO_2], 0.0f);
-        b = bl_sine(bl_wrap(p + a * depth * m[FM_INDEX_1]));
+        b = bl_sine(p + a * depth * m[FM_INDEX_1]);
         return bl_operator_amplitude(v, 0, bl_fold(b * m[FM_FOLD]));
     }
     return 0.0f;
@@ -428,18 +445,15 @@ static float bl_grain_cloud(bl_voice_t *v, float inc)
         float sample = 0.0f;
         if (v->pcm) {
             unsigned frame = (unsigned)cursor;
-            if (frame < v->sample_end) {
-                float a = bl_read_sample(v, frame);
-                float b = frame + 1u < v->sample_end ? bl_read_sample(v, frame + 1u) : 0.0f;
-                sample = (a + (b - a) * (cursor - frame)) * (1.0f / 32768.0f);
-            }
+            if (frame < v->sample_end)
+                sample = bl_sample_linear(v, frame, cursor - frame);
             v->grain_cursor[i] = cursor + advance;
         } else {
             float a = bl_lookup(0, band, cursor), b = bl_lookup(4, band, cursor);
             sample = a + (b - a) * v->tone;
             v->grain_cursor[i] = bl_wrap(cursor + advance);
         }
-        mix += sample * (0.5f - 0.5f * bl_sine(bl_wrap(window + 0.25f)));
+        mix += sample * (0.5f - 0.5f * bl_sine(window + 0.25f));
         v->grain_window[i] = window + duration_step;
     }
     if (!v->pcm)
@@ -503,7 +517,7 @@ static float bl_colour_synth(bl_voice_t *v, float inc)
     case BL_VOSIM: {
         float burst = p * (1.8f + shape * 3.2f);
         unsigned pulse = (unsigned)burst;
-        a = bl_sine(bl_wrap(burst * (1.0f + tone * 1.75f)));
+        a = bl_sine(burst * (1.0f + tone * 1.75f));
         float formant = a * a * (1.0f - p) * (pulse ? 0.64f : 1.0f);
         v->filter += (formant - v->filter) * 0.014f;
         return (formant - v->filter) * 1.45f;
@@ -517,13 +531,13 @@ static float bl_colour_synth(bl_voice_t *v, float inc)
     case BL_CHAOS_PM:
         a = bl_op(&v->op[0], inc * (1.30f + 3.2f * shape), (0.13f + 0.64f * tone) * v->feedback);
         v->feedback += (a - v->feedback) * (0.45f + shape * 0.49f);
-        b = bl_sine(bl_wrap(p + a * (0.07f + 0.27f * tone)));
+        b = bl_sine(p + a * (0.07f + 0.27f * tone));
         return 0.67f * b + 0.33f * a * bl_sine(p);
     case BL_WAVE_TERRAIN: {
         a = bl_sine(p);
         b = bl_op(&v->op[0], inc * (1.0f + 3.0f * shape), 0.0f);
         float terrain = (a * a - b * b) * (0.44f + 0.26f * tone) +
-                        0.43f * bl_sine(bl_wrap(p + a * b * (0.06f + 0.55f * tone)));
+                        0.43f * bl_sine(p + a * b * (0.06f + 0.55f * tone));
         return terrain;
     }
     case BL_TINES: {
@@ -558,7 +572,7 @@ static float bl_extended_drum(bl_voice_t *v, float inc)
         return (v->filter - v->body) * b * 1.65f;
     case BL_RIM:
         a = bl_op(&v->op[0], inc * (2.7f + shape), 0.0f);
-        return bl_sine(bl_wrap(v->phase + a * tone * v->bend * 0.48f)) * 0.78f;
+        return bl_sine(v->phase + a * tone * v->bend * 0.48f) * 0.78f;
     case BL_TOM:
         a = bl_op(&v->op[0], inc * 1.54f, 0.0f);
         return bl_sine(v->phase) * (0.86f - shape * 0.23f) + a * (0.12f + tone * 0.21f);

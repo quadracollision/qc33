@@ -4,6 +4,8 @@ usb_manufacturer = "BlackLang"
 usb_product = "BlackLang FM-1"
 usb_serial = true
 companion = true
+ram_layout = "packed"
+audio_ahead = true
 o2 = ["voice.c", "mixer.c"]
 gen = [
     "../tools/drum_sample_header.py {gen}/blacklang_drums.h",

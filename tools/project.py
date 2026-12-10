@@ -448,7 +448,7 @@ def load_virtual(project, bank):
 
     path = VIRTUAL_DIR / "blacklang-virtual-flash.bin"
     if not path.is_file():
-        raise ValueError("Initialize the virtual FM-1 first with tools/play-emulator.sh --bench 750")
+        raise ValueError("Initialize the virtual FM-1 first with fm1/tools/play-emulator.sh --bench 750")
     with (VIRTUAL_DIR / "blacklang-virtual.lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

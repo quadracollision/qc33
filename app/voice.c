@@ -23,11 +23,22 @@ void bl_voice_init(void)
 
 static float bl_wrap(float x) { return x - (float)(int)x + (x < (float)(int)x ? 1.0f : 0.0f); }
 
+static inline float bl_advance_phase(float phase, float increment)
+{
+    phase += increment;
+    return phase >= 1.0f ? phase - 1.0f : phase;
+}
+
 static float bl_sine(float phase)
 {
     float position = phase * BL_WAVE_SIZE;
-    uint32_t i = (uint32_t)position & (BL_WAVE_SIZE - 1u);
-    float fraction = position - (float)(uint32_t)position;
+    int base = (int)position;
+    float fraction = position - (float)base;
+    if (fraction < 0.0f) {
+        base--;
+        fraction += 1.0f;
+    }
+    unsigned i = (unsigned)base & (BL_WAVE_SIZE - 1u);
     return bl_sine_table[i] + fraction * (bl_sine_table[i + 1u] - bl_sine_table[i]);
 }
 
@@ -243,7 +254,7 @@ static void bl_voice_engine_controls(bl_voice_t *v, const bl_patch_t *patch)
     }
 }
 
-static float bl_read_sample(const bl_voice_t *v, uint32_t i);
+static float bl_sample_linear(const bl_voice_t *v, uint32_t i, float fraction);
 
 #include "engines.inc"
 
@@ -499,6 +510,10 @@ void bl_voice_start(bl_voice_t *v, const bl_pattern_t *p, const bl_step_t *step,
         v->speed = 0.46f;
     v->target_speed = v->speed;
     bl_rewind(v);
+    v->attack_scale = 1.0f / v->attack;
+    if (v->amp_decay)
+        v->decay_scale = 1.0f / v->amp_decay;
+    bl_voice_set_release(v, v->release_frames);
     v->active = 1;
 }
 
@@ -545,6 +560,12 @@ void bl_voice_lock(bl_voice_t *v, float *field, float value)
     bl_voice_update_field(v, field, value);
 }
 
+void bl_voice_set_release(bl_voice_t *v, uint32_t frames)
+{
+    v->release_frames = frames;
+    v->release_scale = 1.0f / frames;
+}
+
 void bl_voice_release(bl_voice_t *v)
 {
     if (!v->active || v->release_age)
@@ -557,9 +578,44 @@ void bl_voice_release(bl_voice_t *v)
     v->release_age = 1;
 }
 
-static float bl_read_sample(const bl_voice_t *v, uint32_t i)
+static float bl_sample_linear(const bl_voice_t *v, uint32_t i, float fraction)
 {
-    return v->mulaw ? bl_mulaw[((const uint8_t *)v->pcm)[i]] : ((const int16_t *)v->pcm)[i];
+    int current, next = 0;
+    if (v->mulaw) {
+        const uint8_t *pcm = v->pcm;
+        current = bl_mulaw[pcm[i]];
+        if (i + 1u < v->sample_end)
+            next = bl_mulaw[pcm[i + 1u]];
+    } else {
+        const int16_t *pcm = v->pcm;
+        current = pcm[i];
+        if (i + 1u < v->sample_end)
+            next = pcm[i + 1u];
+    }
+    return (current + (next - current) * fraction) * (1.0f / 32768.0f);
+}
+
+float bl_voice_next_plain_sample(bl_voice_t *v)
+{
+    if (!v->active)
+        return 0.0f;
+    float position = v->position;
+    uint32_t index = (uint32_t)position;
+    uint32_t remaining = v->sample_end - index;
+    float fraction = position - index;
+    float sample = 0.0f;
+    if (index < v->sample_end) {
+        sample = bl_sample_linear(v, index, fraction);
+        if (remaining <= 24u)
+            sample *= ((float)v->sample_end - position) * (1.0f / 24.0f);
+        v->position = position + v->speed;
+    } else {
+        v->active = 0;
+    }
+    v->envelope = v->repeat_age < v->attack ? (float)v->repeat_age * v->attack_scale : 1.0f;
+    v->repeat_age++;
+    v->age++;
+    return sample * v->envelope;
 }
 
 float bl_voice_next(bl_voice_t *v)
@@ -583,14 +639,14 @@ float bl_voice_next(bl_voice_t *v)
             v->active = 0;
             return 0.0f;
         }
-        v->envelope = v->release_level * (1.0f - (float)v->release_age++ / (float)v->release_frames);
+        v->envelope = v->release_level * (1.0f - (float)v->release_age++ * v->release_scale);
     } else {
-        v->envelope = v->repeat_age < v->attack ? (float)v->repeat_age / (float)v->attack : 1.0f;
+        v->envelope = v->repeat_age < v->attack ? (float)v->repeat_age * v->attack_scale : 1.0f;
         if (v->repeat_age >= v->attack && bl_source_is_fm(v->source)) {
             unsigned elapsed = v->repeat_age - v->attack;
             float sustain = v->fm[FM_SUSTAIN];
             v->envelope = elapsed < v->amp_decay ?
-                          1.0f - (1.0f - sustain) * elapsed / (float)v->amp_decay : sustain;
+                          1.0f - (1.0f - sustain) * elapsed * v->decay_scale : sustain;
         }
         if (bl_source_is_drum(v->source) && !(v->effects & (1u << BL_ADSR)) && v->gate) {
             float decay = 1.0f - (float)v->age / (float)v->gate;
@@ -624,17 +680,21 @@ float bl_voice_next(bl_voice_t *v)
     if (v->source == BL_SAMPLE) {
         if (v->position >= (float)v->sample_start && v->position < (float)v->sample_end) {
             uint32_t i = (uint32_t)v->position;
-            float current = bl_read_sample(v, i);
-            float next = i + 1u < v->sample_end ? bl_read_sample(v, i + 1u) : 0.0f;
-            float from_begin = v->speed > 0.0f ? v->position - v->sample_start : v->sample_end - 1u - v->position;
-            float to_end = v->speed > 0.0f ? v->sample_end - v->position : v->position - v->sample_start + 1.0f;
-            s = (current + (next - current) * (v->position - i)) * (1.0f / 32768.0f);
-            if (v->fade_in && from_begin < (float)v->fade_in)
-                s *= from_begin / (float)v->fade_in;
-            if (v->fade_out && to_end < (float)v->fade_out)
-                s *= to_end / (float)v->fade_out;
-            else if (to_end < 24.0f)
-                s *= to_end * (1.0f / 24.0f);
+            s = bl_sample_linear(v, i, v->position - i);
+            int forward = v->speed > 0.0f;
+            if (v->fade_in) {
+                float from_begin = forward ? v->position - v->sample_start : v->sample_end - 1u - v->position;
+                if (from_begin < (float)v->fade_in)
+                    s *= from_begin / (float)v->fade_in;
+            }
+            unsigned tail_frames = forward ? v->sample_end - i : i - v->sample_start + 1u;
+            if (tail_frames <= 24u || tail_frames <= v->fade_out) {
+                float to_end = forward ? v->sample_end - v->position : v->position - v->sample_start + 1.0f;
+                if (v->fade_out && to_end < (float)v->fade_out)
+                    s *= to_end / (float)v->fade_out;
+                else if (to_end < 24.0f)
+                    s *= to_end * (1.0f / 24.0f);
+            }
             v->position += speed;
         } else if (!v->repeat) {
             v->active = 0;
@@ -655,14 +715,14 @@ float bl_voice_next(bl_voice_t *v)
             inc = 0.46f;
         float previous_phase = v->phase;
         float carrier = bl_source_is_fm(v->source) ? inc * v->fm[FM_RATIO_1] : inc;
-        v->phase = bl_wrap(previous_phase + (carrier > 0.47f ? 0.47f : carrier));
+        v->phase = bl_advance_phase(previous_phase, carrier > 0.47f ? 0.47f : carrier);
         switch (v->source) {
         case BL_FM: {
             v->mod_phase = bl_wrap(v->mod_phase + inc * v->fm[FM_RATIO_2]);
-            float mod = bl_sine(bl_wrap(v->mod_phase + v->feedback * v->fm[FM_FEEDBACK]));
+            float mod = bl_sine(v->mod_phase + v->feedback * v->fm[FM_FEEDBACK]);
             mod = bl_operator_amplitude(v, 1, mod);
             v->feedback = (v->feedback + mod) * 0.5f;
-            s = bl_operator_amplitude(v, 0, bl_sine(bl_wrap(v->phase + v->tone * v->fm[FM_INDEX_1] * mod)));
+            s = bl_operator_amplitude(v, 0, bl_sine(v->phase + v->tone * v->fm[FM_INDEX_1] * mod));
             break;
         }
         case BL_ANALOG:

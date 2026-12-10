@@ -130,6 +130,11 @@ int app_expect(const char *what, int *got)
         const bl_chord_t *chord = bl_step_chord(bl_ui.track, bl_ui.slot[bl_ui.track], bl_ui.step);
         *got = p->steps[bl_ui.step].velocity ? (chord ? chord->count + 1 : 1) : 0;
     }
+    else if (!strcmp(what, "active_voices")) {
+        *got = 0;
+        for (unsigned i = 0; i < BL_VOICES; i++)
+            *got += voices[i].active;
+    }
     else if (!strcmp(what, "sequence_voices")) {
         *got = 0;
         for (unsigned i = 0; i < BL_VOICES; i++)

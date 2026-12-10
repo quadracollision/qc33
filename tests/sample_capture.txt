@@ -13,7 +13,7 @@ expect view 4
 peakreset
 tap PLAY
 wait 160
-expect peak_db_min -34
+expect peak_db_min -36
 spin PRESET 1
 expect selected_step 2
 tap SEL
@@ -50,7 +50,7 @@ expect selected_velocity 110
 peakreset
 tap PLAY
 wait 410
-expect peak_db_min -34
+expect peak_db_min -36
 expect sequence_sample_start 5534
 expect sequence_sample_end 33031
 expect wave_step 2

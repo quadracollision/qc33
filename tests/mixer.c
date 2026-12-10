@@ -18,7 +18,9 @@ static void insert(unsigned effect)
 
 static void run(float *left, float *right)
 {
-    bl_mix_run(0, &mixer, details, left, right);
+    bl_mix_plan_t plan;
+    if (bl_mix_prepare(0, &mixer, details, &plan))
+        bl_mix_run(0, &plan, left, right);
     assert(isfinite(*left) && isfinite(*right));
 }
 

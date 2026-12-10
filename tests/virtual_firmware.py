@@ -5,6 +5,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import struct
 import subprocess
 import sys
@@ -17,16 +18,30 @@ sys.path.insert(0, str(FM1 / "tools"))
 import project as importer
 
 
-def boot(flash, keys, ms, take, strict=False):
+def boot(flash, keys, ms, take, strict=False, check_deadlines=False, max_block_us=None):
     emulator = FM1 / "emulator/fm1-emu-0.5.1-linux-x86_64/fm1-live"
     audio = flash.with_name(f"{take}.raw")
     env = {**os.environ, "FM1_BENCH_KEYS": keys, "FM1_BENCH_WAV": str(audio)}
     env.pop("FM1_BENCH_NOKEYS", None)
     if strict:
         env["FM1_STRICT"] = "1"
+    if check_deadlines or max_block_us is not None:
+        ram = audio.with_suffix(".ram")
+        env["FM1_DUMPRAM"] = str(ram)
     subprocess.run([str(emulator), "--fwsc", str(FM1 / "app/build/blacklang.fwsc"),
                     "--mhz", "360", "--flash", str(flash), "--bench", str(ms)],
                    cwd=flash.parent, env=env, check=True)
+    if check_deadlines or max_block_us is not None:
+        disassembly = (FM1 / "app/build/blacklang.dis").read_text()
+        address = re.search(r"<fm1b_dbg : ([0-9a-f]+) >", disassembly)
+        assert address, "Audio diagnostics symbol is missing"
+        offset = int(address[1], 16) - 0x1C00000
+        magic, halves, max_us, _, _, late = struct.unpack_from("<6I", ram.read_bytes(), offset)
+        assert magic == 0x44424731 and halves > 0, "Audio diagnostics were not initialized"
+        assert late == 0, f"{take} missed {late} audio deadlines (slowest block {max_us} us)"
+        if max_block_us is not None:
+            assert max_us <= max_block_us, f"{take} took {max_us} us, expected no more than {max_block_us} us"
+        print(f"{take}: no missed audio deadlines, slowest block {max_us} us", flush=True)
     return array.array("h", audio.read_bytes())
 
 
@@ -99,6 +114,20 @@ with tempfile.TemporaryDirectory() as directory:
     assert max(map(abs, audio[1::2])) > 1000, "FM synth did not reach the right channel"
     assert peak(audio, 0, 0.8) == 0, "Sound before PLAY"
 
+    with wave.open(str(directory / "sample-polyphony.wav"), "wb") as audio_file:
+        audio_file.setparams((1, 2, 22050, 0, "NONE", ""))
+        audio_file.writeframes(b"".join(struct.pack("<h", round(10000 * math.sin(2 * math.pi * 300 * i / 22050)))
+                                        for i in range(44100)))
+    desktop.write_text(json.dumps({
+        "patterns": [{"name": "Lead", "source": "sample", "sample": "sample-polyphony.wav", "steps": 16}],
+        "layout": [{"trackName": "Lead", "patterns": ["Lead"]}],
+    }))
+    importer.load_virtual(*importer.convert(desktop))
+    notes = ",".join(f"{1130 + i * 12}:m90{53 + i:02x}64" for i in range(22))
+    audio = boot(flash, "850:pot:1000,940:ENV,1050:ENV^," + notes, 1900, "sample-polyphony",
+                 strict=True, max_block_us=2300)
+    assert peak(audio, 1.6, 1.85) > 1000, "The held sample voices did not reach the output"
+
     heavy = {"bpm": 210, "patterns": [], "layout": [], "arrangement": []}
     for i in range(8):
         name = f"FM6 {i + 1}"
@@ -112,9 +141,17 @@ with tempfile.TemporaryDirectory() as directory:
         ]})
     desktop.write_text(json.dumps(heavy))
     importer.load_virtual(*importer.convert(desktop))
-    audio = boot(flash, "850:pot:1000,940:SEQ,1100:SEQ^,1180:PLAY,1400:PLAY^", 1900, "fm6-load", strict=True)
+    play_arrangement = "850:pot:1000,940:SEQ,1100:SEQ^,1180:PLAY,1400:PLAY^"
+    audio = boot(flash, play_arrangement, 1900, "fm6-load", strict=True, check_deadlines=True)
     assert len(audio) > 128000, "Too few frames in the eight-track FM test"
-    assert 25000 < max(map(abs, audio)) < 32000, "Overload or unexpected silence in the eight-track FM test"
+    assert 10000 < max(map(abs, audio)) < 32000, "Unexpected level in the eight-track FM6 test"
+
+    for pattern in heavy["patterns"]:
+        pattern["source"] = "fm"
+    desktop.write_text(json.dumps(heavy))
+    importer.load_virtual(*importer.convert(desktop))
+    audio = boot(flash, play_arrangement, 1900, "fm2-load", strict=True, check_deadlines=True)
+    assert len(audio) > 128000 and 10000 < max(map(abs, audio)) < 32000, "Unexpected FM2 stress output"
 
     sound_bank = ("supersaw", "pulse-stack", "bowed-string", "reed-pipe", "grain-cloud",
                   "vosim", "wave-terrain", "electric-tines")
@@ -122,7 +159,7 @@ with tempfile.TemporaryDirectory() as directory:
         pattern["source"] = source
     desktop.write_text(json.dumps(heavy))
     importer.load_virtual(*importer.convert(desktop))
-    audio = boot(flash, "850:pot:1000,940:SEQ,1100:SEQ^,1180:PLAY,1400:PLAY^", 1900, "synth-load", strict=True)
+    audio = boot(flash, play_arrangement, 1900, "synth-load", strict=True, check_deadlines=True)
     assert len(audio) > 128000 and max(map(abs, audio)) > 5000, "New synth arrangement did not play"
 
     preset_flash = directory / "presets.bin"

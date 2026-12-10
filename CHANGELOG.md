@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Raise polyphony to 22 voices and add 2 dB of mix headroom before the limiter.
+- Reduce audio processing overhead, move factory sample data to flash, and render the display in two bands with a shared step grid.
+
 ## v0.1.3
 
 - Notes REC captures how long you hold a note, including short taps and holds across multiple steps. It works while stopped and during pattern playback and uses the pattern’s tempo and Sync setting.

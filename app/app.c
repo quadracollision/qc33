@@ -82,11 +82,12 @@ void app_init(void)
     memset(&bl_wave, 0, sizeof bl_wave);
     master_smooth = 0.0f;
     limiter_gain = 1.0f;
+    voice_budget = BL_VOICE_WORK;
+    voice_recovery = 0;
     tick = tick_phase = playing = transport_start = transport_song = 0;
     for (uint32_t t = 0; t < BL_TRACKS; t++)
         play_step[t] = -1;
     bl_voice_init();
-    bl_make_factory_samples();
     if (!bl_load_project()) {
         bl_init_project();
         bl_reset_project_selection();
@@ -112,7 +113,8 @@ void app_frame(void)
     if (ann_on() && ann_where())
         ann_say(source_names[bl_selected_pattern()->source], 0, ANN_NOW);
     ann_tick(plat_ms());
-    int position = bl_ui.view == VIEW_SONG ? bl_song_playhead_pixel(tick, bl_song_page_start()) : play_step[bl_ui.track];
+    int position = bl_ui.view == VIEW_SONG ? bl_song_playhead_pixel(tick, bl_song_page_start(), playing && transport_song) :
+                   play_step[bl_ui.track];
     int track_steps = 0;
     if ((bl_ui.view == VIEW_TRACKS || bl_ui.view == VIEW_MIX) && playing) {
         unsigned first = bl_track_page();

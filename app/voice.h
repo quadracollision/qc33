@@ -1,7 +1,7 @@
 #pragma once
 #include "project.h"
 
-enum { BL_VOICES = 16 };
+enum { BL_VOICES = 22 };
 enum { BL_GRAINS = 3 };
 
 typedef struct {
@@ -20,6 +20,7 @@ typedef struct {
     float ramp_delta, ramp_end, pitch_ratio, pitch_delta, pitch_lock, ratchet_gain, ratchet_delta;
     float position, speed, target_speed, bend, phase, mod_phase, envelope;
     float gain_l, gain_r, tone, cutoff, filter, release_level, slide_delta, post_filter, post_cutoff;
+    float attack_scale, release_scale, decay_scale;
     float eq_state, eq_low, eq_high;
     float side, side_filter, side_eq, side_crush;
     float arp_ratio[3], level, level_delta, crush_sample;
@@ -57,5 +58,7 @@ void bl_voice_modulate(bl_voice_t *v, const bl_step_fx_t *fx, uint32_t frames);
 void bl_voice_ramp(bl_voice_t *v, float *field, float end, uint32_t frames);
 void bl_voice_lock(bl_voice_t *v, float *field, float value);
 void bl_voice_release(bl_voice_t *v);
+void bl_voice_set_release(bl_voice_t *v, uint32_t frames);
 void bl_voice_assign_pluck(bl_voice_t *v, unsigned slot);
 float bl_voice_next(bl_voice_t *v);
+float bl_voice_next_plain_sample(bl_voice_t *v);

@@ -2,6 +2,8 @@
 
 QC-33 runs on the FM-1 as an eight-track sequencer. Each track has 16 patterns of up to 64 steps. A pattern can play a sample or use one of 42 real-time synthesis engines. Sample patterns support slice markers, pitch, reverse and stutter. USB MIDI and TRS MIDI can play the selected instrument. PLAY from SONG runs the arrangement.
 
+The audio engine supports up to 22 simultaneous voices. Heavier engines use more of the shared audio budget. Under load the engine drops release tails first. The instrument mix has 2 dB of extra headroom before the master limiter. The FM-1 renders audio one block ahead (about 2.9 ms) to absorb short processing spikes.
+
 [Read the screen-by-screen manual](docs/manual.md) for a first loop and the controls for each screen.
 
 ## Screen gallery

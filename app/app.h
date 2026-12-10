@@ -4,11 +4,13 @@
 #define APP_NAME "BLACKLANG"
 #define APP_SPLASH
 #define APP_BLOCK 128u
-#define APP_CANVAS_PX (240u * 240u)
+#define BL_SCREEN_ROWS 120
+#define APP_CANVAS_PX (240u * BL_SCREEN_ROWS)
 #define APP_TOUCH
 #define APP_USB_ROUTE
 #define APP_FILES
 #define APP_HOST_EXPECT
+#define APP_OVERLOAD
 
 enum { OBJ_PANEL, OBJ_PRESET_BANK, OBJ_NOBJ };
 #define APP_STORE_MAP {0xDC000u, 0xDE000u}
@@ -16,6 +18,7 @@ enum { OBJ_PANEL, OBJ_PRESET_BANK, OBJ_NOBJ };
 void app_init(void);
 void app_splash(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
+void app_overload(void);
 void app_panic(void);
 void app_ui_init(void);
 void app_frame(void);

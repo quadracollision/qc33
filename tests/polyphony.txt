@@ -1,0 +1,37 @@
+wait 650
+tap ENV
+spin ALGO -42
+expect source 1
+master 4096
+peakreset
+midi 90 30 70
+midi 90 31 70
+midi 90 32 70
+midi 90 33 70
+midi 90 34 70
+midi 90 35 70
+midi 90 36 70
+midi 90 37 70
+midi 90 38 70
+midi 90 39 70
+midi 90 3A 70
+midi 90 3B 70
+midi 90 3C 70
+midi 90 3D 70
+midi 90 3E 70
+midi 90 3F 70
+midi 90 40 70
+midi 90 41 70
+midi 90 42 70
+midi 90 43 70
+midi 90 44 70
+midi 90 45 70
+wait 160
+expect active_voices 22
+expect peak_db_min -20
+midi 80 45 00
+wait 150
+expect active_voices 21
+midi B0 7B 00
+wait 150
+expect active_voices 0

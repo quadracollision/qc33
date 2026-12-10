@@ -53,42 +53,54 @@ static void bl_note_spans(const bl_pattern_t *p, unsigned first, uint8_t tails[1
     }
 }
 
-static uint32_t bl_step_pads(const bl_pattern_t *p, int y, int cell, int markers)
+static void bl_prepare_step_grid(bl_panel_frame_t *frame, const bl_pattern_t *p, int markers, int show_holds)
 {
-    int left = (240 - 4 * cell) / 2;
+    bl_step_grid_t *grid = &frame->grid;
     unsigned first = markers ? 0 : bl_ui.view == VIEW_KEYS ? bl_ui.note_first : bl_ui.page * 16u;
-    int active = markers ? -1 : bl_active_step(bl_ui.track, bl_ui.slot[bl_ui.track]);
-    uint8_t nudges[BL_STEPS];
+    unsigned track = bl_ui.track, slot = bl_ui.slot[track];
+    grid->first = first;
+    grid->active = markers ? -1 : bl_active_step(frame, track, slot);
     if (!markers)
-        bl_pattern_nudges(bl_ui.track, bl_ui.slot[bl_ui.track], nudges);
-    uint8_t tails[16] = {0}, focused_tails[16] = {0};
-    int show_holds = bl_ui.view == VIEW_KEYS || bl_ui.view == VIEW_FX;
-    unsigned instrument_cells = 0;
+        bl_pattern_nudges(track, slot, first, 16, grid->nudges);
     if (show_holds) {
-        bl_note_spans(p, first, tails, focused_tails);
+        bl_note_spans(p, first, grid->tails, grid->focused_tails);
         for (unsigned i = 0; i < extra_count; i++) {
             const bl_extra_fx_t *entry = &extra_fx[i];
-            if ((entry->effect == BL_STEP_INSTRUMENT || entry->effect == BL_STEP_PRESET) && entry->track == bl_ui.track &&
-                entry->slot == bl_ui.slot[bl_ui.track] && entry->step >= first && entry->step - first < 16u)
-                instrument_cells |= 1u << (entry->step - first);
+            if ((entry->effect == BL_STEP_INSTRUMENT || entry->effect == BL_STEP_PRESET) && entry->track == track &&
+                entry->slot == slot && entry->step >= first && entry->step - first < 16u)
+                grid->instrument_cells |= 1u << (entry->step - first);
         }
     }
+    grid->prepared = 1;
+}
+
+static uint32_t bl_step_pads(bl_panel_frame_t *frame, const bl_pattern_t *p, int y, int cell, int markers)
+{
+    bl_step_grid_t *grid = &frame->grid;
+    int left = (240 - 4 * cell) / 2;
+    int show_holds = bl_ui.view == VIEW_KEYS || bl_ui.view == VIEW_FX;
+    if (!grid->prepared)
+        bl_prepare_step_grid(frame, p, markers, show_holds);
     uint32_t lights = 0;
     for (unsigned i = 0; i < 16; i++) {
-        unsigned index = first + i;
+        unsigned index = grid->first + i;
         int x = left + (int)(i % 4u) * cell, top = y + (int)(i / 4u) * cell;
         int valid = markers ? i < p->slice_count : index < p->length;
         const bl_step_t *s = &p->steps[index];
-        int current = active == (int)index;
+        int current = grid->active == (int)index;
         int on = valid && (markers || s->velocity);
+        if (on || current)
+            lights |= 1u << step_keys[i];
+        if (!bl_band_intersects(top, cell - 2))
+            continue;
         int focused = markers ? i == bl_ui.slice : index == bl_ui.step;
         uint16_t fill = !valid ? BL_BG : markers ? BL_CLIP : bl_step_color(s, current);
         if (markers && !valid)
             fill = BL_BAR_BG;
-        bl_step_face(x, top, cell - 2, cell - 2, fill, !markers && on ? nudges[index] : 0);
+        bl_step_face(x, top, cell - 2, cell - 2, fill, !markers && on ? grid->nudges[i] : 0);
         if (show_holds && valid) {
-            int span = (int)(tails[i] * (cell - 4) + 126) / 127;
-            int selected_span = (int)(focused_tails[i] * (cell - 4) + 126) / 127;
+            int span = (int)(grid->tails[i] * (cell - 4) + 126) / 127;
+            int selected_span = (int)(grid->focused_tails[i] * (cell - 4) + 126) / 127;
             if (span)
                 cv_rect(x + 1, top + cell - 7, span, 3, BL_SELECTED);
             if (selected_span)
@@ -96,7 +108,7 @@ static uint32_t bl_step_pads(const bl_pattern_t *p, int y, int cell, int markers
         }
         if (focused || current)
             bl_border(x, top, cell - 2, cell - 2, C_WHITE);
-        if (valid && (instrument_cells & (1u << i)))
+        if (valid && (grid->instrument_cells & (1u << i)))
             cv_rect(x + cell - 7, top + 2, 3, 3, BL_CLIP);
         if (valid) {
             char number[12];
@@ -104,8 +116,6 @@ static uint32_t bl_step_pads(const bl_pattern_t *p, int y, int cell, int markers
             bl_center(x, top + (cell - 14) / 2 - (show_holds ? 2 : 0), cell - 2, number, 10,
                       current || markers ? C_BLACK : C_WHITE);
         }
-        if (on || current)
-            lights |= 1u << step_keys[i];
     }
     return lights;
 }
@@ -300,7 +310,7 @@ static void bl_draw_fx_parameters(const bl_pattern_t *p, const bl_step_fx_t *fx,
     bl_text(9, 219, "FX Back   SEL Params   EDIT Remove", 9, BL_LIGHT, 231);
 }
 
-static uint32_t bl_draw_step_fx(const bl_pattern_t *p)
+static uint32_t bl_draw_step_fx(bl_panel_frame_t *frame, const bl_pattern_t *p)
 {
     unsigned t = bl_ui.track;
     unsigned slot = bl_ui.slot[t];
@@ -323,7 +333,7 @@ static uint32_t bl_draw_step_fx(const bl_pattern_t *p)
         bl_text(9, 219, "GLO+ENV  Return to Step FX", 9, BL_LIGHT, 231);
         return 0;
     }
-    uint32_t lights = bl_step_pads(p, 69, 19, 0);
+    uint32_t lights = bl_step_pads(frame, p, 69, 19, 0);
     bl_value(9, 70, "Step", bl_ui.step + 1, C_WHITE);
     const bl_step_t *step = &p->steps[bl_ui.step];
     if (!step->velocity && bl_held_from(t, slot, bl_ui.step) >= 0)
@@ -391,7 +401,7 @@ static uint32_t bl_draw_step_fx(const bl_pattern_t *p)
     return lights;
 }
 
-static uint32_t bl_draw_slicer(const bl_pattern_t *p)
+static uint32_t bl_draw_slicer(bl_panel_frame_t *frame, const bl_pattern_t *p)
 {
     if (bl_capture.menu) {
         bl_text(9, 75, "Sample Recorder", 13, C_WHITE, 231);
@@ -416,7 +426,7 @@ static uint32_t bl_draw_slicer(const bl_pattern_t *p)
         bl_text(9, 215, "REC Record     EDIT Back", 9, BL_LIGHT, 231);
         return 0;
     }
-    uint32_t lights = bl_step_pads(p, 67, 18, bl_ui.slice_play);
+    uint32_t lights = bl_step_pads(frame, p, 67, 18, bl_ui.slice_play);
     bl_pattern_t instrument;
     const bl_pattern_t *sound = bl_sampler_sound(&instrument);
     unsigned wave_step, wave_source;
@@ -442,7 +452,7 @@ static uint32_t bl_draw_slicer(const bl_pattern_t *p)
         bl_text(9, heard ? 222 : 214, "ARP Enable   EDIT Back   REC Record", 9, BL_LIGHT, 231);
         return lights;
     }
-    int live = !bl_ui.slice_play && bl_draw_step_wave(159, 35, playing, &wave_step, &wave_source);
+    int live = !bl_ui.slice_play && bl_draw_step_wave(159, 35, frame->playing, &wave_step, &wave_source);
     if (live) {
         bl_value(9, 141, "Step", (int)wave_step + 1, C_WHITE);
         bl_text(96, 141, source_names[wave_source], 9, BL_CLIP, 231);
@@ -843,7 +853,7 @@ static uint32_t bl_draw_preset_browser(void)
     return bl_ui.keys;
 }
 
-static uint32_t bl_editor_draw(void)
+static uint32_t bl_editor_draw(bl_panel_frame_t *frame)
 {
     const bl_pattern_t *p = bl_selected_pattern();
     const bl_step_t *step = &p->steps[bl_ui.step];
@@ -860,15 +870,15 @@ static uint32_t bl_editor_draw(void)
     bl_text(126, 32, name, 9, BL_LIGHT, 178);
     const char *action = bl_ui.view == VIEW_SLICES && (bl_ui.slice_range || bl_capture.menu) ? "PLAY Hear" :
                          bl_ui.view == VIEW_FX && !bl_ui.fx_detail && !bl_ui.fx_page ?
-                         "FX Edit" : playing ? "PLAY Stop" : "PLAY Start";
+                         "FX Edit" : frame->playing ? "PLAY Stop" : "PLAY Start";
     bl_text(180, 32, action, 9, BL_LIGHT, 231);
     bl_editor_tabs();
     if (bl_ui.preset_mode != PRESET_CLOSED)
         return bl_draw_preset_browser();
     if (bl_ui.view == VIEW_FX)
-        return bl_draw_step_fx(p);
+        return bl_draw_step_fx(frame, p);
     if (bl_ui.view == VIEW_SLICES)
-        return bl_draw_slicer(p);
+        return bl_draw_slicer(frame, p);
     if (bl_ui.view == VIEW_PARAMS) {
         bl_draw_params(bl_selected_pattern());
         return bl_ui.keys;
@@ -889,7 +899,7 @@ static uint32_t bl_editor_draw(void)
         bl_control_label(label, "K4 ", source_controls[p->source][1]);
         bl_synth_meter(126, label, p->tone);
     }
-    bl_step_pads(p, 112, 24, 0);
+    bl_step_pads(frame, p, 112, 24, 0);
     bl_value(9, 114, "Step", bl_ui.step + 1, C_WHITE);
     unsigned track = bl_ui.track;
     bl_step_fx_t fx = bl_step_effects(track, bl_ui.slot[track], bl_ui.step);
@@ -985,11 +995,11 @@ static void bl_mix_value_text(char out[12], unsigned effect, unsigned index, uns
     }
 }
 
-static uint32_t bl_mixer_draw(void)
+static uint32_t bl_mixer_draw(const bl_panel_frame_t *frame)
 {
     unsigned track = bl_ui.track;
     int x = 4 + (int)(track - bl_track_page()) * 79;
-    uint32_t lights = bl_tracks_draw();
+    uint32_t lights = bl_tracks_draw(frame);
     const bl_mix_t *m = &mixer[track];
     bl_strip_tabs(x, m);
     const bl_mix_fx_t *fx = &m->fx[bl_ui.mix_focus];
@@ -1036,7 +1046,7 @@ static uint32_t bl_mixer_draw(void)
             bl_text(x + 4, 76, "Empty insert", 10, BL_LIGHT, x + 72);
         }
     } else {
-        if (fx->effect && !playing)
+        if (fx->effect && !frame->playing)
             bl_text(80, 8, mix_names[fx->effect], 9, BL_ORANGE, 170);
         bl_value(x + 5, 74, "K1 Pan", m->pan, BL_LIGHT);
         cv_rect(x + 6, 92, 61, 7, C_BLACK);

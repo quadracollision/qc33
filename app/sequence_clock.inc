@@ -38,7 +38,7 @@ static void bl_sequence_hold(unsigned track, unsigned slot, unsigned index, unsi
             read = 1;
         }
         if (fx.effect[BL_CUT].effect) {
-            v->release_frames = 64;
+            bl_voice_set_release(v, 64);
             bl_voice_release(v);
             continue;
         }
@@ -69,7 +69,7 @@ static void bl_sequence_step(unsigned track, unsigned slot, unsigned index, unsi
             if (v->active && v->track == track && v->origin == ORIGIN_SEQ &&
                 v->instrument == BL_SAMPLE && !v->release_age) {
                 bl_voice_release(v);
-                v->release_frames = 64;
+                bl_voice_set_release(v, 64);
             }
         }
     }

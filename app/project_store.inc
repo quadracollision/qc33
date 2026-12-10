@@ -10,8 +10,7 @@ enum { FILE_PROJECT, FILE_BANK, FILE_COUNT };
 static const uint8_t *upload_data;
 
 static const bl_bank_t *sample_bank;
-enum { BL_FACTORY_FRAMES = 3584 };
-static uint8_t factory_samples[2][BL_FACTORY_FRAMES] PLAT_POOL;
+#include "factory_samples.inc"
 
 static int upload_file = -1;
 static uint32_t upload_size, upload_last;

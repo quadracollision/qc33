@@ -48,16 +48,6 @@ bl_mix_detail_t bl_mix_default(unsigned effect)
     return defaults[effect];
 }
 
-int bl_mix_enabled(const bl_mix_t *m, const bl_mix_detail_t *details)
-{
-    if (m->volume != 127 || m->pan != 64)
-        return 1;
-    for (unsigned i = 0; i < BL_MIX_SLOTS; i++)
-        if (m->fx[i].effect && !details[i].bypass)
-            return 1;
-    return 0;
-}
-
 static float limit(float v)
 {
     return v > 1.0f ? 1.0f : v < -1.0f ? -1.0f : v;
@@ -69,17 +59,16 @@ static float crush_sample(float in, float scale)
     return (float)(int32_t)(scaled + (scaled >= 0.0f ? 0.5f : -0.5f)) / scale;
 }
 
-static void bitcrush(mix_state_t *s, const bl_mix_fx_t *p, float wet, float *l, float *r)
+static void bitcrush(mix_state_t *s, const bl_mix_stage_t *stage, float *l, float *r)
 {
-    unsigned bits = p->amount < 1u ? 1u : p->amount > 24u ? 24u : p->amount;
-    unsigned period = p->color < 1u ? 1u : p->color;
-    if (!s->clock || s->clock >= period) {
-        float scale = (float)(1u << bits);
+    if (!s->clock || s->clock >= stage->settings.crush.period) {
+        float scale = stage->settings.crush.scale;
         s->low_l = crush_sample(*l, scale);
         s->low_r = crush_sample(*r, scale);
         s->clock = 0;
     }
     s->clock++;
+    float wet = stage->settings.crush.wet;
     *l += (s->low_l - *l) * wet;
     *r += (s->low_r - *r) * wet;
 }
@@ -109,7 +98,7 @@ static float filter_sample(const mix_state_t *s, float in, float *band, float *l
     return v2;
 }
 
-static void filter(mix_state_t *s, const bl_mix_fx_t *p, unsigned mode, float *l, float *r)
+static void prepare_filter(mix_state_t *s, const bl_mix_fx_t *p)
 {
     if (s->filter_cutoff != p->amount || s->filter_resonance != p->color) {
         float angle = bl_mix_filter_hz(p->amount) * (3.14159265f / BL_RATE);
@@ -121,14 +110,13 @@ static void filter(mix_state_t *s, const bl_mix_fx_t *p, unsigned mode, float *l
         s->filter_cutoff = p->amount;
         s->filter_resonance = p->color;
     }
-    *l = filter_sample(s, *l, &s->filter_band_l, &s->low_l, mode);
-    *r = filter_sample(s, *r, &s->filter_band_r, &s->low_r, mode);
 }
 
-static float modulation(mix_state_t *s, unsigned rate, unsigned wave)
+static float modulation(mix_state_t *s, const bl_mix_stage_t *stage)
 {
     float triangle = (s->phase >> 16) * (1.0f / 16384.0f) - 1.0f;
-    s->phase += 24348u + rate * 12174u; /* 0.25 Hz + rate / 8 Hz at 44.1 kHz. */
+    s->phase += stage->settings.modulation.phase_step;
+    unsigned wave = stage->settings.modulation.wave;
     if (triangle > 1.0f)
         triangle = 2.0f - triangle;
     if (wave == 1)
@@ -138,36 +126,21 @@ static float modulation(mix_state_t *s, unsigned rate, unsigned wave)
     return triangle;
 }
 
-static void delay_line(mix_state_t *s, int16_t *ring, const bl_mix_fx_t *p,
-                       const uint8_t value[3], float *l, float *r)
+static void delay_line(mix_state_t *s, int16_t *ring, const bl_mix_stage_t *stage, float *l, float *r)
 {
-    uint32_t d;
-    float feedback = 0.0f;
-    float amount = (float)p->amount / 127.0f;
+    unsigned effect = stage->effect;
     if (++s->clock == 8u) {
         s->clock = 0;
-        switch (p->effect) {
-        case BL_DELAY:
-            d = 96u + (uint32_t)p->color * 15u;
-            feedback = value[0] * (0.98f / 127.0f);
-            break;
-        case BL_REVERB:
-            d = 75u + (uint32_t)p->color * 3u;
-            feedback = 0.53f;
-            break;
-        default: {
-            s->phase += 210000u + (uint32_t)p->color * 53000u;
+        uint32_t d = stage->settings.echo.delay;
+        if (effect == BL_CHORUS || effect == BL_FLANGER) {
+            s->phase += stage->settings.echo.phase_step;
             unsigned ramp = s->phase >> 22;
             if (ramp > 511u)
                 ramp = 1023u - ramp;
-            d = p->effect == BL_CHORUS ? 51u + ((ramp * (1u + value[0])) >> 9) :
-                                         3u + ((ramp * (1u + value[0])) >> 10);
-            feedback = p->effect == BL_FLANGER ? value[1] * (1.0f / 127.0f) : 0.0f;
-            break;
-        }
+            d += (ramp * stage->settings.echo.depth) >> (effect == BL_CHORUS ? 9 : 10);
         }
         float sample = s->filled >= d ? ring[(s->write - d) & MIX_RING_MASK] * (1.0f / 32768.0f) : 0.0f;
-        if (p->effect == BL_REVERB) {
+        if (effect == BL_REVERB) {
             uint32_t q = d * 2u + 17u;
             if (s->filled >= q) {
                 float second = ring[(s->write - q) & MIX_RING_MASK] * (1.0f / 32768.0f);
@@ -175,116 +148,202 @@ static void delay_line(mix_state_t *s, int16_t *ring, const bl_mix_fx_t *p,
                 sample = 0.64f * sample + 0.36f * second;
             }
         }
-        unsigned tone = p->effect == BL_REVERB ? 127u - value[0] : p->effect == BL_DELAY ? value[1] : 127u;
-        s->low_l += (sample - s->low_l) * (0.04f + tone * (0.96f / 127.0f));
+        s->low_l += (sample - s->low_l) * stage->settings.echo.tone;
         sample = s->low_l;
-        ring[s->write] = (int16_t)(32767.0f * limit(0.5f * (*l + *r) + sample * feedback));
+        ring[s->write] = (int16_t)(32767.0f * limit(0.5f * (*l + *r) + sample * stage->settings.echo.feedback));
         s->write = (s->write + 1u) & MIX_RING_MASK;
         if (s->filled < MIX_RING)
             s->filled++;
         s->wet = sample;
     }
-    float dry = (p->effect == BL_REVERB ? value[1] : value[2]) * (1.0f / 127.0f);
-    float side = p->effect == BL_REVERB ? s->side * value[2] * (0.65f / 127.0f) : 0.0f;
-    float right = p->effect == BL_CHORUS ? s->wet * (1.0f - value[1] * (2.0f / 127.0f)) : s->wet - side;
-    *l = *l * dry + (s->wet + side) * amount;
-    *r = *r * dry + right * amount;
+    float side = effect == BL_REVERB ? s->side * stage->settings.echo.width * (0.65f / 127.0f) : 0.0f;
+    float right = effect == BL_CHORUS ? s->wet * stage->settings.echo.width : s->wet - side;
+    *l = *l * stage->settings.echo.dry + (s->wet + side) * stage->amount;
+    *r = *r * stage->settings.echo.dry + right * stage->amount;
 }
 
-void bl_mix_run(unsigned track, const bl_mix_t *m, const bl_mix_detail_t *details, float *left, float *right)
+static void prepare_stage(bl_mix_stage_t *stage, mix_state_t *s, const bl_mix_fx_t *p, const uint8_t value[3])
 {
-    float l = *left, r = *right;
+    const float amount = stage->amount;
+    switch (p->effect) {
+    case BL_DELAY: case BL_REVERB: case BL_CHORUS: case BL_FLANGER: {
+        unsigned effect = p->effect;
+        unsigned tone = effect == BL_REVERB ? 127u - value[0] : effect == BL_DELAY ? value[1] : 127u;
+        stage->settings.echo.tone = 0.04f + tone * (0.96f / 127.0f);
+        stage->settings.echo.dry = (effect == BL_REVERB ? value[1] : value[2]) * (1.0f / 127.0f);
+        if (effect == BL_DELAY) {
+            stage->settings.echo.delay = 96u + (uint32_t)p->color * 15u;
+            stage->settings.echo.feedback = value[0] * (0.98f / 127.0f);
+        } else if (effect == BL_REVERB) {
+            stage->settings.echo.delay = 75u + (uint32_t)p->color * 3u;
+            stage->settings.echo.feedback = 0.53f;
+            stage->settings.echo.width = value[2];
+        } else {
+            stage->settings.echo.phase_step = 210000u + (uint32_t)p->color * 53000u;
+            stage->settings.echo.depth = 1u + value[0];
+            if (effect == BL_CHORUS) {
+                stage->settings.echo.delay = 51;
+                stage->settings.echo.width = 1.0f - value[1] * (2.0f / 127.0f);
+            } else {
+                stage->settings.echo.delay = 3;
+                stage->settings.echo.feedback = value[1] * (1.0f / 127.0f);
+            }
+        }
+        break;
+    }
+    case BL_MIX_CRUSH: {
+        unsigned bits = p->amount < 1u ? 1u : p->amount > 24u ? 24u : p->amount;
+        stage->settings.crush.scale = (float)(1u << bits);
+        stage->settings.crush.period = p->color < 1u ? 1u : p->color;
+        stage->settings.crush.wet = value[0] * (1.0f / 127.0f);
+        break;
+    }
+    case BL_MIX_FILTER:
+        prepare_filter(s, p);
+        stage->settings.filter_mode = value[0];
+        break;
+    case BL_TREMOLO: case BL_AUTO_PAN:
+        stage->settings.modulation.phase_step = 24348u + p->color * 12174u; /* 0.25 Hz + rate / 8 Hz */
+        stage->settings.modulation.wave = value[0];
+        break;
+    case BL_STEREO_WIDTH:
+        stage->amount = p->amount * (1.0f / 64.0f);
+        break;
+    case BL_COMPRESSOR:
+        stage->settings.compressor.attack = 0.002f + value[0] * 0.0002f;
+        stage->settings.compressor.release = 0.0002f + value[1] * 0.000016f;
+        stage->settings.compressor.threshold = 0.065f + (float)p->color * 0.003f;
+        stage->settings.compressor.makeup = 1.0f + ((int)value[2] - 64) * (1.0f / 96.0f);
+        break;
+    case BL_EQ:
+        stage->settings.eq.split = 0.005f + value[0] * 0.001f;
+        stage->settings.eq.tilt = amount * ((float)p->color - 64.0f) / 64.0f;
+        stage->settings.eq.gain = 1.0f + ((int)value[1] - 64) * (1.0f / 96.0f);
+        break;
+    case BL_SATURATION:
+        stage->settings.distortion.drive = 1.0f + amount * 8.0f;
+        stage->settings.distortion.gain = 0.35f + (float)p->color * (1.15f / 127.0f);
+        stage->settings.distortion.tone = 0.04f + value[1] * (0.96f / 127.0f);
+        stage->settings.distortion.wet = value[0] * (1.0f / 127.0f);
+        break;
+    case BL_OVERDRIVE:
+        stage->settings.distortion.drive = 1.0f + amount * 12.0f;
+        stage->settings.distortion.gain = 1.0f + ((int)value[1] - 64) * (1.0f / 96.0f);
+        stage->settings.distortion.tone = 0.03f + (float)p->color * (0.92f / 127.0f);
+        stage->settings.distortion.wet = value[0] * (1.0f / 127.0f);
+        break;
+    }
+}
+
+int bl_mix_prepare(unsigned track, const bl_mix_t *m, const bl_mix_detail_t *details, bl_mix_plan_t *plan)
+{
+    unsigned active = 0;
+    for (unsigned i = 0; i < BL_MIX_SLOTS; i++)
+        if (m->fx[i].effect && !details[i].bypass)
+            active |= 1u << i;
+    if (!active && m->volume == 127 && m->pan == 64)
+        return 0;
+    plan->count = 0;
+    plan->gain = (float)m->volume / 127.0f;
+    plan->pan_l = m->pan <= 64 ? 1.0f : (127u - m->pan) * (1.0f / 63.0f);
+    plan->pan_r = m->pan >= 64 ? 1.0f : m->pan * (1.0f / 64.0f);
     for (unsigned i = 0; i < BL_MIX_SLOTS; i++) {
         const bl_mix_fx_t *p = &m->fx[i];
         mix_state_t *s = &state[track][i];
-        if (s->previous != p->effect) {
+        if (s->previous != p->effect)
             *s = (mix_state_t){.previous = p->effect, .filter_cutoff = 255};
+        if (active & (1u << i)) {
+            bl_mix_stage_t *stage = &plan->stages[plan->count++];
+            *stage = (bl_mix_stage_t){.amount = (float)p->amount / 127.0f, .effect = p->effect, .slot = (uint8_t)i};
+            prepare_stage(stage, s, p, details[i].value);
         }
-        if (!p->effect || details[i].bypass)
-            continue;
-        const uint8_t *value = details[i].value;
-        float amount = (float)p->amount / 127.0f;
-        switch (p->effect) {
+    }
+    return 1;
+}
+
+void bl_mix_run(unsigned track, const bl_mix_plan_t *plan, float *left, float *right)
+{
+    float l = *left, r = *right;
+    for (unsigned i = 0; i < plan->count; i++) {
+        const bl_mix_stage_t *stage = &plan->stages[i];
+        mix_state_t *s = &state[track][stage->slot];
+        float amount = stage->amount;
+        switch (stage->effect) {
         case BL_DELAY: case BL_REVERB: case BL_CHORUS: case BL_FLANGER:
-            delay_line(s, echo[track][i], p, value, &l, &r);
+            delay_line(s, echo[track][stage->slot], stage, &l, &r);
             break;
         case BL_MIX_CRUSH:
-            bitcrush(s, p, value[0] * (1.0f / 127.0f), &l, &r);
+            bitcrush(s, stage, &l, &r);
             break;
         case BL_MIX_FILTER:
-            filter(s, p, value[0], &l, &r);
+            l = filter_sample(s, l, &s->filter_band_l, &s->low_l, stage->settings.filter_mode);
+            r = filter_sample(s, r, &s->filter_band_r, &s->low_r, stage->settings.filter_mode);
             break;
         case BL_TREMOLO: {
-            float gain = 1.0f - amount * (0.5f + 0.5f * modulation(s, p->color, value[0]));
+            float gain = 1.0f - amount * (0.5f + 0.5f * modulation(s, stage));
             l *= gain;
             r *= gain;
             break;
         }
         case BL_AUTO_PAN: {
-            float pan = amount * modulation(s, p->color, value[0]);
+            float pan = amount * modulation(s, stage);
             l *= 1.0f - (pan > 0.0f ? pan : 0.0f);
             r *= 1.0f + (pan < 0.0f ? pan : 0.0f);
             break;
         }
         case BL_STEREO_WIDTH: {
             float mid = (l + r) * 0.5f;
-            float side = (l - r) * (p->amount * (1.0f / 64.0f)) * 0.5f;
+            float side = (l - r) * amount * 0.5f;
             l = mid + side;
             r = mid - side;
             break;
         }
         case BL_COMPRESSOR: {
             float level = fm_fabsf(l) > fm_fabsf(r) ? fm_fabsf(l) : fm_fabsf(r);
-            float attack = 0.002f + value[0] * 0.0002f;
-            float release = 0.0002f + value[1] * 0.000016f;
+            float attack = stage->settings.compressor.attack;
+            float release = stage->settings.compressor.release;
             s->level += (level - s->level) * (level > s->level ? attack : release);
-            float threshold = 0.065f + (float)p->color * 0.003f;
+            float threshold = stage->settings.compressor.threshold;
             if (s->level > threshold) {
                 float gain = 1.0f - amount * ((s->level - threshold) / s->level);
                 l *= gain;
                 r *= gain;
             }
-            float makeup = 1.0f + ((int)value[2] - 64) * (1.0f / 96.0f);
-            l *= makeup;
-            r *= makeup;
+            l *= stage->settings.compressor.makeup;
+            r *= stage->settings.compressor.makeup;
             break;
         }
         case BL_EQ: {
-            float split = 0.005f + value[0] * 0.001f;
+            float split = stage->settings.eq.split;
             s->low_l += (l - s->low_l) * split;
             s->low_r += (r - s->low_r) * split;
-            float tilt = amount * ((float)p->color - 64.0f) / 64.0f;
-            float gain = 1.0f + ((int)value[1] - 64) * (1.0f / 96.0f);
+            float tilt = stage->settings.eq.tilt, gain = stage->settings.eq.gain;
             l = (l + tilt * (l - 2.0f * s->low_l)) * gain;
             r = (r + tilt * (r - 2.0f * s->low_r)) * gain;
             break;
         }
         case BL_SATURATION: {
-            float drive = 1.0f + amount * 8.0f;
-            float gain = 0.35f + (float)p->color * (1.15f / 127.0f);
+            float drive = stage->settings.distortion.drive, gain = stage->settings.distortion.gain;
             float dl = l * drive, dr = r * drive;
-            float tone = 0.04f + value[1] * (0.96f / 127.0f);
+            float tone = stage->settings.distortion.tone;
             s->low_l += (dl * gain / (1.0f + fm_fabsf(dl)) - s->low_l) * tone;
             s->low_r += (dr * gain / (1.0f + fm_fabsf(dr)) - s->low_r) * tone;
-            float wet = value[0] * (1.0f / 127.0f);
+            float wet = stage->settings.distortion.wet;
             l += (s->low_l - l) * wet;
             r += (s->low_r - r) * wet;
             break;
         }
         case BL_OVERDRIVE: {
-            float cutoff = 0.03f + (float)p->color * (0.92f / 127.0f);
-            float drive = 1.0f + amount * 12.0f;
+            float cutoff = stage->settings.distortion.tone, drive = stage->settings.distortion.drive;
             s->low_l += (limit(l * drive) - s->low_l) * cutoff;
             s->low_r += (limit(r * drive) - s->low_r) * cutoff;
-            float wet = value[0] * (1.0f / 127.0f);
-            float gain = 1.0f + ((int)value[1] - 64) * (1.0f / 96.0f);
+            float wet = stage->settings.distortion.wet, gain = stage->settings.distortion.gain;
             l += (s->low_l * gain - l) * wet;
             r += (s->low_r * gain - r) * wet;
             break;
         }
         }
     }
-    float gain = (float)m->volume / 127.0f;
-    *left = l * gain * (m->pan <= 64 ? 1.0f : (127u - m->pan) * (1.0f / 63.0f));
-    *right = r * gain * (m->pan >= 64 ? 1.0f : m->pan * (1.0f / 64.0f));
+    *left = l * plan->gain * plan->pan_l;
+    *right = r * plan->gain * plan->pan_r;
 }

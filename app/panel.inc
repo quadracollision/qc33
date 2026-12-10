@@ -118,13 +118,29 @@ static void bl_center(int x, int y, int width, const char *s, unsigned height, u
     bl_text(x + (inset > 0 ? inset : 0), y, s, height, fg, x + width);
 }
 
+static void bl_begin_screen_band(int row)
+{
+    /* cv_begin waits for the last LCD transfer before the buffer is reused. */
+    cv_begin(240, BL_SCREEN_ROWS, BL_BG);
+    cv_oy = -row;
+}
+
+static int bl_band_intersects(int y, int height)
+{
+    y += cv_oy;
+    return y < cv_y1 && y + height > cv_y0;
+}
+
 void app_splash(void)
 {
     const int scale = 4;
-    cv_begin(240, 240, BL_BG);
-    bl_wordmark((240 - BL_WORDMARK_WIDTH * scale) / 2, 94, scale);
-    bl_center(0, 132, 240, "margeux.com", 13, BL_LIGHT);
-    cv_blit(0, 0);
+    for (int row = 0; row < 240; row += BL_SCREEN_ROWS) {
+        bl_begin_screen_band(row);
+        bl_wordmark((240 - BL_WORDMARK_WIDTH * scale) / 2, 94, scale);
+        bl_center(0, 132, 240, "margeux.com", 13, BL_LIGHT);
+        cv_blit(0, (unsigned)row);
+    }
+    cv_oy = 0;
 }
 
 static void bl_value(int x, int y, const char *label, int value, uint16_t fg)
@@ -155,26 +171,35 @@ static void bl_track_name(char name[16], unsigned track)
     }
 }
 
-static int bl_active_step(unsigned track, unsigned slot)
+typedef struct {
+    unsigned first, instrument_cells;
+    int active;
+    uint8_t prepared, nudges[16], tails[16], focused_tails[16];
+} bl_step_grid_t;
+
+typedef struct {
+    bl_step_grid_t grid;
+    uint32_t tick;
+    uint8_t playing, song;
+    uint8_t armed[BL_TRACKS], queued[BL_TRACKS], audible[BL_TRACKS];
+    int8_t play_step[BL_TRACKS];
+} bl_panel_frame_t;
+
+static int bl_active_step(const bl_panel_frame_t *frame, unsigned track, unsigned slot)
 {
-    if (!playing)
-        return -1;
-    if (!transport_song)
-        return current_slot[track] == slot ? play_step[track] : -1;
-    int index = playing_clip[track];
-    return index >= 0 && project.clips[index].pattern == slot ? play_step[track] : -1;
+    return frame->playing && frame->audible[track] == slot ? frame->play_step[track] : -1;
 }
 
-static void bl_home_hints(void)
+static void bl_home_hints(const bl_panel_frame_t *frame)
 {
     cv_rect(0, 209, 240, 31, BL_BAR_BG);
     if (bl_ui.view == VIEW_SONG) {
         bl_text(5, 211, "SELECT Track  PRESET Pattern", 9, BL_LIGHT, 153);
-        bl_text(153, 211, playing ? "HOME+PLAY Stop" : "PLAY Start", 9, playing ? BL_GREEN : C_WHITE, 238);
+        bl_text(153, 211, frame->playing ? "HOME+PLAY Stop" : "PLAY Start", 9, frame->playing ? BL_GREEN : C_WHITE, 238);
         bl_text(5, 225, "White keys Place", 9, BL_LIGHT, 107);
         bl_text(112, 225, "GLO + key Remove", 9, BL_LIGHT, 238);
     } else {
-        bl_text(5, 211, playing && !transport_song ? "PLAY Queue" : "PLAY Launch", 9, C_WHITE, 78);
+        bl_text(5, 211, frame->playing && !frame->song ? "PLAY Queue" : "PLAY Launch", 9, C_WHITE, 78);
         bl_text(73, 211, "HOME+EDIT Delete", 9, C_WHITE, 161);
         bl_text(162, 211, "OCT+/- Pattern", 9, C_WHITE, 238);
         bl_text(5, 225, "FX Step FX", 9, BL_LIGHT, 72);
@@ -183,13 +208,13 @@ static void bl_home_hints(void)
     }
 }
 
-static void bl_header(void)
+static void bl_header(const bl_panel_frame_t *frame)
 {
     cv_rect(0, 0, 240, 27, BL_BAR_BG);
     bl_wordmark(6, 6, 2);
     if (bl_ui.view == VIEW_SONG)
         bl_text(80, 6, "Arrangement", 13, C_WHITE, 171);
-    else if (playing)
+    else if (frame->playing)
         bl_text(76, 8, "HOME+PLAY Stop", 9, BL_GREEN, 173);
     bl_text(174, 8, "BPM", 9, BL_LIGHT, 202);
     cv_rect(203, 4, 32, 19, BL_LIGHT);
@@ -205,15 +230,18 @@ static uint16_t bl_step_color(const bl_step_t *step, int current)
     return step->velocity ? BL_RED : BL_SLOT_BG;
 }
 
-static void bl_pattern_nudges(unsigned track, unsigned slot, uint8_t nudges[BL_STEPS])
+static void bl_pattern_nudges(unsigned track, unsigned slot, unsigned first, unsigned count, uint8_t *nudges)
 {
     const bl_pattern_t *p = &project.patterns[track][slot];
-    for (unsigned i = 0; i < BL_STEPS; i++)
-        nudges[i] = p->steps[i].effect == BL_NUDGE ? p->steps[i].a : 0;
+    for (unsigned i = 0; i < count; i++) {
+        const bl_step_t *step = &p->steps[first + i];
+        nudges[i] = step->effect == BL_NUDGE ? step->a : 0;
+    }
     for (unsigned i = 0; i < extra_count; i++) {
         const bl_extra_fx_t *e = &extra_fx[i];
-        if (e->track == track && e->slot == slot && e->effect == BL_NUDGE)
-            nudges[e->step] = e->a;
+        if (e->track == track && e->slot == slot && e->effect == BL_NUDGE &&
+            e->step >= first && e->step - first < count)
+            nudges[e->step - first] = e->a;
     }
 }
 
@@ -227,7 +255,7 @@ static void bl_step_face(int x, int y, int width, int height, uint16_t color, un
     cv_rect(x + trim, y, width - trim, height, color);
 }
 
-static uint32_t bl_tracks_draw(void)
+static uint32_t bl_tracks_draw(const bl_panel_frame_t *frame)
 {
     unsigned first = bl_track_page();
     uint32_t lights = 0;
@@ -248,11 +276,11 @@ static uint32_t bl_tracks_draw(void)
             unsigned slot = bl_ui.first_slot[track] + row;
             const bl_pattern_t *p = &project.patterns[track][slot];
             int focused = slot == bl_ui.slot[track] && track == bl_ui.track;
-            int armed = current_slot[track] == slot;
-            int queued = queued_slot[track] == slot;
-            int stopping = armed && queued_slot[track] == BL_NO_SLOT;
+            int armed = frame->armed[track] == slot;
+            int queued = frame->queued[track] == slot;
+            int stopping = armed && frame->queued[track] == BL_NO_SLOT;
             int y = 52 + (int)row * 38;
-            int current = bl_active_step(track, slot);
+            int current = bl_active_step(frame, track, slot);
             int occupied = bl_has_pattern(track, slot) || armed || queued;
             if (!occupied) {
                 cv_rect(x + 3, y, 68, 34, BL_BAR_BG);
@@ -281,14 +309,16 @@ static uint32_t bl_tracks_draw(void)
                 unit = height_limit;
             int left = x + (74 - (int)across * unit) / 2;
             int top = y + 14 + (18 - (int)rows * unit) / 2;
-            uint8_t nudges[BL_STEPS];
-            bl_pattern_nudges(track, slot, nudges);
-            for (unsigned i = 0; i < p->length; i++) {
-                int sx = left + (int)(i % across) * unit;
-                int sy = top + (int)(i / across) * unit;
-                const bl_step_t *step = &p->steps[i];
-                bl_step_face(sx, sy, unit - 1, unit - 1, bl_step_color(step, current == (int)i),
-                             step->velocity ? nudges[i] : 0);
+            if (bl_band_intersects(top, (int)rows * unit)) {
+                uint8_t nudges[BL_STEPS];
+                bl_pattern_nudges(track, slot, 0, p->length, nudges);
+                for (unsigned i = 0; i < p->length; i++) {
+                    int sx = left + (int)(i % across) * unit;
+                    int sy = top + (int)(i / across) * unit;
+                    const bl_step_t *step = &p->steps[i];
+                    bl_step_face(sx, sy, unit - 1, unit - 1, bl_step_color(step, current == (int)i),
+                                 step->velocity ? nudges[i] : 0);
+                }
             }
             uint16_t edge = focused ? C_WHITE : queued || stopping ? BL_YELLOW :
                             armed || current >= 0 ? BL_GREEN : BL_EDGE;
@@ -303,14 +333,14 @@ static uint32_t bl_tracks_draw(void)
 enum { BL_ARR_X = 44, BL_ARR_Y = 42, BL_ARR_ROW = 17, BL_ARR_BAR = 12, BL_ARR_TICKS_PER_PIXEL = BL_BAR / BL_ARR_BAR };
 _Static_assert(BL_BAR % BL_ARR_BAR == 0, "bar grid uses exact integer pixels");
 
-static int bl_song_playhead_pixel(uint32_t time, uint32_t page_start)
+static int bl_song_playhead_pixel(uint32_t time, uint32_t page_start, int playing_song)
 {
-    if (!playing || !transport_song || time < page_start || time - page_start >= BL_SONG_BARS * BL_BAR)
+    if (!playing_song || time < page_start || time - page_start >= BL_SONG_BARS * BL_BAR)
         return -1;
     return BL_ARR_X + (int)((time - page_start) / BL_ARR_TICKS_PER_PIXEL);
 }
 
-static uint32_t bl_arrangement_draw(void)
+static uint32_t bl_arrangement_draw(const bl_panel_frame_t *frame)
 {
     const uint32_t start = bl_song_page_start(), end = start + BL_SONG_BARS * BL_BAR;
     const int width = BL_SONG_BARS * BL_ARR_BAR, height = BL_TRACKS * BL_ARR_ROW;
@@ -378,8 +408,8 @@ static uint32_t bl_arrangement_draw(void)
             lights |= 1u << step_keys[a / BL_BAR];
     }
 
-    uint32_t time = tick;
-    int playhead = bl_song_playhead_pixel(time, start);
+    uint32_t time = frame->tick;
+    int playhead = bl_song_playhead_pixel(time, start, frame->playing && frame->song);
     if (playhead >= 0) {
         cv_rect(playhead, BL_ARR_Y, 1, height, BL_RED);
         lights |= 1u << step_keys[(time - start) / BL_BAR];
@@ -399,6 +429,8 @@ static uint32_t bl_arrangement_draw(void)
 
 static void bl_audio_graph(const bl_pattern_t *p, int y, int h, int cursor, int end_cursor)
 {
+    if (!bl_band_intersects(y, h))
+        return;
     const int x = 10, width = 220;
     unsigned span = 65536u >> (end_cursor >= 0 ? 0 : bl_ui.slice_zoom);
     unsigned first = (unsigned)clamp(cursor - (int)span / 2, 0, (int)(65536u - span));
@@ -454,6 +486,8 @@ static void bl_audio_graph(const bl_pattern_t *p, int y, int h, int cursor, int 
 
 static int bl_draw_step_wave(int y, int height, int follow_playback, unsigned *step, unsigned *source)
 {
+    if (!bl_band_intersects(y, height))
+        return 0;
     int16_t low[BL_WAVE_COLUMNS], high[BL_WAVE_COLUMNS];
     uint32_t lock = plat_lock();
     unsigned count = bl_wave.count;
@@ -519,25 +553,50 @@ static uint32_t bl_project_draw(void)
     return 0;
 }
 
-static void bl_draw(void)
+static uint32_t bl_draw_panel(bl_panel_frame_t *frame, int message)
 {
-    cv_begin(240, 240, BL_BG);
-    bl_header();
-    uint32_t lights = bl_ui.view == VIEW_TRACKS ? bl_tracks_draw() :
-                      bl_ui.view == VIEW_SONG ? bl_arrangement_draw() :
+    bl_header(frame);
+    uint32_t lights = bl_ui.view == VIEW_TRACKS ? bl_tracks_draw(frame) :
+                      bl_ui.view == VIEW_SONG ? bl_arrangement_draw(frame) :
                       bl_ui.view == VIEW_PROJECT ? bl_project_draw() :
-                      bl_ui.view == VIEW_MIX ? bl_mixer_draw() : bl_editor_draw();
+                      bl_ui.view == VIEW_MIX ? bl_mixer_draw(frame) : bl_editor_draw(frame);
     if (bl_ui.view == VIEW_TRACKS || bl_ui.view == VIEW_SONG) {
-        bl_home_hints();
+        bl_home_hints(frame);
     }
-    if ((int32_t)(bl_ui.msg_until - plat_ms()) > 0) {
+    if (message) {
         cv_rect(0, 221, 240, 19, BL_BAR_BG);
         bl_text(5, 222, bl_ui.message, 9, C_WHITE, 237);
     }
-    cv_blit(0, 0);
+    return lights;
+}
+
+static void bl_draw(void)
+{
+    bl_panel_frame_t frame = {0};
+    /* Keep both bands on the same transport state while the LCD transfer runs. */
+    uint32_t lock = plat_lock();
+    frame.playing = playing;
+    frame.song = transport_song;
+    frame.tick = tick;
+    for (unsigned track = 0; track < BL_TRACKS; track++) {
+        int clip = playing_clip[track];
+        frame.armed[track] = current_slot[track];
+        frame.queued[track] = queued_slot[track];
+        frame.audible[track] = frame.song ? (clip < 0 ? BL_NO_SLOT : project.clips[clip].pattern) : frame.armed[track];
+        frame.play_step[track] = play_step[track];
+    }
+    plat_unlock(lock);
+    uint32_t lights = 0;
+    int message = (int32_t)(bl_ui.msg_until - plat_ms()) > 0;
+    for (int row = 0; row < 240; row += BL_SCREEN_ROWS) {
+        bl_begin_screen_band(row);
+        lights = bl_draw_panel(&frame, message);
+        cv_blit(0, (unsigned)row);
+    }
+    cv_oy = 0;
     static const uint8_t mode_button[] = {B_HOME, B_ENV, B_SEQ, B_FX, B_LFO, B_GLO, B_SEL, B_SAVE};
     uint32_t leds = 1u << mode_button[bl_ui.view];
-    if (playing)
+    if (frame.playing)
         leds |= LED_PLAY_GREEN;
     if (bl_ui.record || bl_capture_running)
         leds |= 1u << B_REC;
