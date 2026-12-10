@@ -734,11 +734,21 @@ static void bl_grid_key(unsigned column)
     }
 }
 
+static void bl_grid_keys(uint32_t down)
+{
+    for (unsigned k = 0; k < 16; k++)
+        if (down & (1u << step_keys[k]))
+            bl_grid_key(k);
+}
+
 static void bl_input(void)
 {
     touch_poll();
     uint32_t keys = touch_keys(), buttons = plat_buttons();
     uint32_t pressed = buttons & ~bl_ui.buttons, down = keys & ~bl_ui.keys, up = bl_ui.keys & ~keys;
+    uint32_t fx_contacts = keys | plat_keys();
+    uint32_t fx_down = fx_contacts & ~bl_ui.fx_contacts;
+    bl_ui.fx_contacts = fx_contacts;
     if ((bl_ui.buttons & ~buttons & (1u << B_GLO)) && bl_ui.mix_close_pending)
         bl_open_view(VIEW_TRACKS);
     if (buttons != bl_ui.buttons || keys != bl_ui.keys)
@@ -748,6 +758,12 @@ static void bl_input(void)
     for (unsigned b = 0; b < NB; b++)
         if (pressed & (1u << b))
             bl_press(b);
+    /* Step selection needs the key contact, before velocity settles or an encoder edit runs. */
+    int fx_keys = bl_ui.view == VIEW_FX && bl_ui.preset_mode == PRESET_CLOSED;
+    if (fx_keys && fx_down) {
+        bl_grid_keys(fx_down);
+        bl_ui.redraw = 1;
+    }
     for (unsigned e = 0; e < NE; e++) {
         int turn = plat_enc((int)e);
         if (turn) {
@@ -778,10 +794,9 @@ static void bl_input(void)
         if (play_key && (down & (1u << k)))
             bl_play_key(k);
     }
-    if (bl_ui.preset_mode == PRESET_CLOSED && ((bl_ui.view != VIEW_KEYS && bl_ui.view != VIEW_PARAMS) || toggle_steps))
-        for (unsigned k = 0; k < 16; k++)
-            if (down & (1u << step_keys[k]))
-                bl_grid_key(k);
+    if (!fx_keys && bl_ui.preset_mode == PRESET_CLOSED &&
+        ((bl_ui.view != VIEW_KEYS && bl_ui.view != VIEW_PARAMS) || toggle_steps))
+        bl_grid_keys(down);
 }
 
 void app_input_only(void) { bl_input(); }

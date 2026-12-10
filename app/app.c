@@ -40,7 +40,7 @@ static struct {
 } bl_wave;
 
 static struct {
-    uint32_t buttons, keys, msg_until, record_keys, delete_until;
+    uint32_t buttons, keys, fx_contacts, msg_until, record_keys, delete_until;
     uint32_t note_preview_until;
     int8_t note_preview_pitch;
     uint8_t note_preview_source;

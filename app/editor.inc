@@ -303,10 +303,10 @@ static uint32_t bl_draw_step_fx(const bl_pattern_t *p)
     unsigned t = bl_ui.track;
     unsigned slot = bl_ui.slot[t];
     bl_step_fx_t fx = bl_step_effects(t, slot, bl_ui.step);
-    bl_pattern_t instrument;
-    const bl_pattern_t *sound = bl_fx_sound(p, t, slot, bl_ui.step, &instrument, 0);
     unsigned selected = bl_fx_focus(&fx);
     if (bl_ui.fx_detail) {
+        bl_pattern_t instrument;
+        const bl_pattern_t *sound = bl_fx_sound(p, t, slot, bl_ui.step, &instrument, 0);
         bl_draw_fx_parameters(sound, &fx, selected);
         return 1u << step_keys[bl_ui.step % 16u];
     }
@@ -333,13 +333,13 @@ static uint32_t bl_draw_step_fx(const bl_pattern_t *p)
     if (p->source == BL_SAMPLE)
         bl_text(9, 131, "GLO+ENV Fades", 10, BL_LIGHT, 82);
     const bl_extra_fx_t *lock = bl_instrument_lock(t, slot, bl_ui.step);
-    bl_text(165, 111, "ALGO Instrument", 9, BL_LIGHT, 236);
+    bl_text(165, 111, "ALGO Sound", 9, BL_LIGHT, 236);
     if (lock && lock->effect == BL_STEP_PRESET)
         bl_text(165, 125, bl_step_preset_name(lock), 9, BL_CLIP, 236);
     else if (lock && lock->a == BL_SAMPLE)
         bl_value(165, 125, "Sample", lock->b + 1u, BL_CLIP);
     else
-        bl_text(165, 125, source_names[sound->source], 9, lock ? BL_CLIP : C_WHITE, 236);
+        bl_text(165, 125, source_names[lock ? lock->a : p->source], 9, lock ? BL_CLIP : C_WHITE, 236);
     if (selected) {
         unsigned length = bl_fx_length(t, bl_ui.slot[t], bl_ui.step, selected);
         bl_text(165, 77, effect_names[selected], 10, C_WHITE, 234);

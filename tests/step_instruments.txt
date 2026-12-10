@@ -6,6 +6,7 @@ expect source 2
 press GLO
 tapkey w0
 tapkey w1
+tapkey w2
 release GLO
 tap FX
 tapkey w1
@@ -17,6 +18,8 @@ wait 10
 expect sequence_instrument 2
 wait 125
 expect sequence_instrument 1
+wait 125
+expect sequence_instrument 2
 press HOME
 tap PLAY
 release HOME
@@ -24,6 +27,10 @@ tap SAVE
 reboot
 wait 650
 tap FX
+tapkey w0
+expect step_instrument 2
+tapkey w2
+expect step_instrument 2
 tapkey w1
 expect step_instrument 1
 tap EDIT
