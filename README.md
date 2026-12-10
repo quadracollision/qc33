@@ -182,3 +182,17 @@ The tests exercise panel sequencing, chord entry, save/reboot, sample slices, so
 ## License
 
 QC-33 source code is available under the [Mozilla Public License 2.0](LICENSE). See the [sample credits](app/assets/DRUM_SAMPLES.md) for the terms listed for the drum recordings.
+
+## Indexed display prototype
+
+This branch contains the 8-bit display renderer used on the hosted Virtual FM-1. It saves 24.7 KiB of hardware RAM with pixel-identical output in the tested screens. In the emulated mixer stress test, it produced 45 UI frame callbacks compared with 57 for RGB565. The regular firmware uses RGB565.
+
+From a fresh checkout of this branch, fetch the pinned base and apply the renderer patch before building:
+
+```sh
+tools/fetch-base.sh
+git -C base apply ../patches/indexed-display.patch
+FM1B_EMU="resample midi port" python3 base/tools/build.py app --web
+```
+
+The browser firmware is `app/build/emu/app.wasm`. For a device package, use the Linux build command above after applying the patch.

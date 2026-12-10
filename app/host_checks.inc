@@ -13,7 +13,9 @@ static const bl_voice_t *bl_recent_sequence_voice(void)
 int app_expect(const char *what, int *got)
 {
     const bl_pattern_t *p = bl_selected_pattern();
-    if (!strcmp(what, "source")) *got = p->source;
+    if (!strcmp(what, "indexed_palette_peak")) *got = cv_palette_peak;
+    else if (!strcmp(what, "indexed_fallbacks")) *got = cv_fallbacks;
+    else if (!strcmp(what, "source")) *got = p->source;
     else if (!strcmp(what, "preset_mode")) *got = bl_ui.preset_mode;
     else if (!strcmp(what, "preset_confirm")) *got = bl_ui.preset_confirm;
     else if (!strcmp(what, "user_preset_source"))
