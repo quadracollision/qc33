@@ -144,7 +144,7 @@ typedef struct {
 
 typedef struct {
     uint16_t bpm;
-    uint8_t clip_count;
+    uint8_t clip_count, fixed_record_length;
     bl_pattern_t patterns[BL_TRACKS][BL_PATTERNS];
     bl_clip_t clips[BL_CLIPS];
 } bl_project_t;

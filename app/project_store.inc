@@ -136,6 +136,9 @@ static int bl_pattern_valid(const bl_pattern_t *p)
 
 static void bl_init_project(void);
 
+/* Zero flags keep the default behavior for existing projects. */
+enum { BL_PROJECT_FIXED_RECORD_LENGTH = 1u };
+
 /* V7 stores snapshots at the end of the fixed-size sparse record area. */
 static uint8_t *bl_project_preset_tail(bl_disk_mix_t *mix, unsigned count)
 {
@@ -292,6 +295,7 @@ static int bl_decode_project(const uint8_t *data, unsigned size, int padded, int
         bl_disk_mix_t ext;
         bl_project_read(data, padded, mix_offset, &ext, sizeof ext);
         extra_count = ext.extra_count;
+        project.fixed_record_length = expanded && (ext.reserved & BL_PROJECT_FIXED_RECORD_LENGTH);
         memcpy(extra_fx, ext.extra, extra_count * sizeof extra_fx[0]);
         project_preset_count = preset_count;
         memcpy(project_presets, bl_project_preset_tail(&ext, preset_count), preset_count * sizeof project_presets[0]);
@@ -645,7 +649,10 @@ static int bl_save(void)
     }
     bl_write_project(&writer, project.clips, sizeof project.clips);
     bl_write_project(&writer, &labels, sizeof labels);
-    bl_disk_mix_t ext = {.extra_count = extra_count};
+    bl_disk_mix_t ext = {
+        .extra_count = extra_count,
+        .reserved = project.fixed_record_length ? BL_PROJECT_FIXED_RECORD_LENGTH : 0,
+    };
     memcpy(ext.extra, extra_fx, extra_count * sizeof extra_fx[0]);
     memcpy(bl_project_preset_tail(&ext, project_preset_count), project_presets,
            project_preset_count * sizeof project_presets[0]);

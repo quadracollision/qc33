@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a project setting to toggle hold capture in Notes with GLO+REC.
 - Raise polyphony to 22 voices and add 2 dB of mix headroom before the limiter.
 - Reduce audio processing overhead, move factory sample data to flash, and render the display in two bands with a shared step grid.
 

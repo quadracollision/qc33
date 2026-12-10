@@ -941,6 +941,8 @@ static uint32_t bl_editor_draw(bl_panel_frame_t *frame)
     bl_text(112, 217, "SEL Params", 9, BL_CLIP, 173);
     if (!bl_ui.record)
         bl_text(175, 217, "ENV Piano", 9, BL_LIGHT, 232);
+    bl_text(9, 228, project.fixed_record_length ? "GLO+REC Hold entry off" : "GLO+REC Hold entry on",
+            9, BL_LIGHT, 232);
     return bl_ui.keys;
 }
 

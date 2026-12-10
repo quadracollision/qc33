@@ -62,3 +62,34 @@ expect selected_step 1
 expect hold_milli 1402
 spin SELECT 1
 expect selected_velocity 0
+
+tap PLAY
+press GLO
+tap REC
+release GLO
+key 7 down 100
+wait 350
+expect hold_bar 127
+key 7 up
+wait 20
+expect selected_step 3
+spin SELECT -1
+expect chord_notes 1
+expect hold_milli 1000
+spin K2 1
+expect hold_milli 1063
+tap SAVE
+reboot
+wait 650
+tap ENV
+spin PRESET 1
+spin SELECT 1
+expect hold_milli 1063
+tap REC
+key 11 down 100
+wait 350
+key 11 up
+wait 20
+spin SELECT -1
+expect chord_notes 2
+expect hold_milli 1063

@@ -431,6 +431,12 @@ static void bl_press(unsigned button)
             }
             break;
         }
+        if (bl_ui.view == VIEW_KEYS && !bl_ui.piano && (bl_ui.buttons & (1u << B_GLO))) {
+            project.fixed_record_length ^= 1u;
+            bl_ui.record_hold_keys = 0;
+            bl_ui.dirty = 1;
+            break;
+        }
         bl_ui.record ^= 1u;
         bl_ui.record_keys = 0;
         if (bl_ui.record) {
@@ -702,7 +708,7 @@ static void bl_play_key(unsigned key)
         int result = bl_toggle_recorded_note(track, slot, bl_ui.step, &s);
         chord_full = result == RECORD_FULL;
         bl_ui.record_keys |= 1u << key;
-        if (result == RECORD_ADDED && bl_ui.view == VIEW_KEYS && !bl_ui.piano) {
+        if (result == RECORD_ADDED && bl_ui.view == VIEW_KEYS && !bl_ui.piano && !project.fixed_record_length) {
             if (!bl_ui.record_hold_keys) {
                 bl_ui.record_hold_start = plat_ms();
                 bl_ui.record_hold_rate = project.bpm * (p->sync ? p->sync : p->length);
