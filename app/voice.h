@@ -1,7 +1,8 @@
 #pragma once
 #include "project.h"
 
-enum { BL_VOICES = 22 };
+enum { BL_VOICES = 32 };
+_Static_assert(BL_VOICES <= 32, "sample waveform tracking uses a 32-bit voice mask");
 enum { BL_GRAINS = 3 };
 
 typedef struct {

@@ -120,10 +120,12 @@ static void bl_start_ramp(bl_voice_t *voice, unsigned source, const bl_step_fx_t
     }
 }
 
-/* Six-operator FM and the heavier oscillator banks cost more per audio frame. */
+/* Sample playback uses less of the audio budget than the oscillator engines. */
 static unsigned bl_voice_work(unsigned source)
 {
     switch (source) {
+    case BL_SAMPLE:
+        return 1;
     case BL_FM6:
         return 5;
     case BL_SUPERSAW: case BL_GRAIN_CLOUD:

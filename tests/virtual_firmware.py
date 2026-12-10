@@ -123,9 +123,9 @@ with tempfile.TemporaryDirectory() as directory:
         "layout": [{"trackName": "Lead", "patterns": ["Lead"]}],
     }))
     importer.load_virtual(*importer.convert(desktop))
-    notes = ",".join(f"{1130 + i * 12}:m90{53 + i:02x}64" for i in range(22))
+    notes = ",".join(f"{1130 + i * 12}:m90{35 + i:02x}64" for i in range(32))
     audio = boot(flash, "850:pot:1000,940:ENV,1050:ENV^," + notes, 1900, "sample-polyphony",
-                 strict=True, max_block_us=2300)
+                 strict=True, check_deadlines=True, max_block_us=2300)
     assert peak(audio, 1.6, 1.85) > 1000, "The held sample voices did not reach the output"
 
     heavy = {"bpm": 210, "patterns": [], "layout": [], "arrangement": []}
