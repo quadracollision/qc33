@@ -42,7 +42,7 @@ static struct {
 static struct {
     uint32_t buttons, keys, fx_contacts, msg_until, record_keys, delete_until;
     uint32_t record_hold_keys, record_hold_start;
-    uint16_t record_hold_rate;
+    uint16_t record_hold_rate, record_hold_preview;
     uint32_t note_preview_until;
     int8_t note_preview_pitch;
     uint8_t note_preview_source;
@@ -124,9 +124,10 @@ void app_frame(void)
     int running = playing;
     int preview = (int32_t)(bl_ui.note_preview_until - plat_ms()) > 0;
     uint32_t wave = bl_ui.view == VIEW_SLICES ? bl_wave.revision : previous_wave;
+    unsigned hold = bl_ui.record_hold_keys ? bl_recorded_hold(plat_ms()) : 0;
     if (bl_ui.redraw || running != previous_play || position != previous_position ||
         message != previous_message || slot != previous_slot || track_steps != previous_track_steps ||
-        preview != previous_preview || wave != previous_wave) {
+        preview != previous_preview || wave != previous_wave || hold != bl_ui.record_hold_preview) {
         bl_ui.redraw = 0;
         previous_play = running;
         previous_position = position;
@@ -135,6 +136,7 @@ void app_frame(void)
         previous_track_steps = track_steps;
         previous_preview = preview;
         previous_wave = wave;
+        bl_ui.record_hold_preview = (uint16_t)hold;
         bl_draw();
     }
 }

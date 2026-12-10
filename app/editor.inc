@@ -32,6 +32,8 @@ static void bl_note_spans(const bl_pattern_t *p, unsigned first, uint8_t tails[1
             spans[effect->step] = (uint16_t)bl_gate_units(&gate);
         }
     }
+    if (bl_ui.record_hold_preview)
+        spans[bl_ui.step] = bl_ui.record_hold_preview;
     for (unsigned step = 0; step < p->length; step++) {
         if (!p->steps[step].velocity)
             continue;
@@ -892,7 +894,8 @@ static uint32_t bl_editor_draw(void)
     unsigned track = bl_ui.track;
     bl_step_fx_t fx = bl_step_effects(track, bl_ui.slot[track], bl_ui.step);
     const bl_step_t *gate = &fx.effect[BL_GATE];
-    unsigned milli_steps = (bl_gate_units(gate) * 1000u + 63u) / 127u;
+    unsigned hold_units = bl_ui.record_hold_preview ? bl_ui.record_hold_preview : bl_gate_units(gate);
+    unsigned milli_steps = (hold_units * 1000u + 63u) / 127u;
     char hold[12];
     bl_number(hold, (int)(milli_steps / 1000u));
     char *end = hold;

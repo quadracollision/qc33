@@ -647,17 +647,23 @@ static int bl_toggle_recorded_note(unsigned track, unsigned slot, unsigned index
     return RECORD_ADDED;
 }
 
-static void bl_finish_recorded_hold(void)
+static unsigned bl_recorded_hold(uint32_t now)
 {
     unsigned rate = bl_ui.record_hold_rate;
-    uint32_t elapsed = plat_ms() - bl_ui.record_hold_start;
+    uint32_t elapsed = now - bl_ui.record_hold_start;
     unsigned max_ms = BL_STEPS * 240000u / rate;
     if (elapsed > max_ms)
         elapsed = max_ms;
     unsigned length = (elapsed * rate * 127u + 120000u) / 240000u;
+    return length ? length : 1u;
+}
+
+static void bl_finish_recorded_hold(void)
+{
+    unsigned length = bl_recorded_hold(plat_ms());
     uint32_t lock = plat_lock();
     unsigned track = bl_ui.track;
-    if (bl_set_note_hold(track, bl_ui.slot[track], bl_ui.step, length ? length : 1u))
+    if (bl_set_note_hold(track, bl_ui.slot[track], bl_ui.step, length))
         bl_ui.dirty = 1;
     plat_unlock(lock);
 }

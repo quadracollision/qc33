@@ -119,6 +119,13 @@ int app_expect(const char *what, int *got)
         bl_step_fx_t fx = bl_step_effects(bl_ui.track, bl_ui.slot[bl_ui.track], bl_ui.step);
         *got = (bl_gate_units(&fx.effect[BL_GATE]) * 1000u + 63u) / 127u;
     }
+    else if (!strcmp(what, "hold_bar")) {
+        uint8_t tails[16] = {0}, focused[16] = {0};
+        bl_note_spans(p, bl_ui.note_first, tails, focused);
+        *got = 0;
+        for (unsigned i = 0; i < 16; i++)
+            *got += focused[i];
+    }
     else if (!strcmp(what, "chord_notes")) {
         const bl_chord_t *chord = bl_step_chord(bl_ui.track, bl_ui.slot[bl_ui.track], bl_ui.step);
         *got = p->steps[bl_ui.step].velocity ? (chord ? chord->count + 1 : 1) : 0;

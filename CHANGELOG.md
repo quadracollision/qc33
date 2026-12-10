@@ -4,7 +4,7 @@
 
 - Notes REC captures how long you hold a note, including short taps and holds across multiple steps. It works while stopped and during pattern playback and uses the pattern’s tempo and Sync setting.
 - A chord shares one hold, measured from the first recorded key press to the last release. Removing an existing pitch with REC leaves the other notes’ hold intact.
-- Recorded holds appear on the Notes grid, can be adjusted with K2, and are kept when you save the project.
+- The hold bar grows across the Notes grid while you play, and the Hold readout updates with it. Release the keys to set the length. Adjust it with K2 and use SAVE to keep it with the project.
 
 ## v0.1.2
 
