@@ -1068,13 +1068,16 @@ static uint32_t bl_mixer_draw(const bl_panel_frame_t *frame)
             end++;
         memcpy(end, "%", 2);
         bl_center(x + 3, 154, 67, percent, 10, BL_LIGHT);
-        unsigned first = (unsigned)clamp((int)bl_ui.mix_available - 1, 1, BL_MIX_EFFECTS - 3);
-        for (unsigned i = 0; i < 3; i++) {
-            unsigned effect = first + i;
-            int y = 170 + (int)i * 12;
-            if (effect == bl_ui.mix_available)
-                cv_rect(x + 2, y, 70, 12, BL_TRACK_BLUE);
-            bl_text(x + 5, y, mix_names[effect], 10, effect == bl_ui.mix_available ? C_WHITE : BL_LIGHT, x + 72);
+        if (bl_ui.mix_browse) {
+            bl_text(x + 5, 160, "Add effect", 9, BL_LIGHT, x + 72);
+            unsigned first = (unsigned)clamp((int)bl_ui.mix_available - 1, 1, BL_MIX_EFFECTS - 3);
+            for (unsigned i = 0; i < 3; i++) {
+                unsigned effect = first + i;
+                int y = 172 + (int)i * 12;
+                if (effect == bl_ui.mix_available)
+                    cv_rect(x + 2, y, 70, 12, BL_TRACK_BLUE);
+                bl_text(x + 5, y, mix_names[effect], 10, effect == bl_ui.mix_available ? C_WHITE : BL_LIGHT, x + 72);
+            }
         }
         bl_text(5, 224, "SELECT Effect", 10, BL_LIGHT, 83);
         bl_text(89, 224, "ARP Add", 10, BL_LIGHT, 145);

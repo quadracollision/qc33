@@ -1,6 +1,8 @@
 wait 650
 tap GLO
 expect view 5
+expect mix_browse 0
+expect mix_selected_effect 0
 tap ARP
 tap FX
 spin SELECT 1
@@ -66,7 +68,9 @@ tap FX
 expect mix_edit 0
 spin SELECT 1
 expect mix_available 2
+expect mix_browse 1
 tap ARP
+expect mix_browse 0
 expect mix_edit 1
 expect mix_selected_effect 2
 spin PRESET -1

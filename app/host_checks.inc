@@ -204,6 +204,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "mix_extra_2")) *got = mix_detail[bl_ui.track][bl_ui.mix_focus].value[1];
     else if (!strcmp(what, "mix_extra_3")) *got = mix_detail[bl_ui.track][bl_ui.mix_focus].value[2];
     else if (!strcmp(what, "mix_available")) *got = bl_ui.mix_available;
+    else if (!strcmp(what, "mix_browse")) *got = bl_ui.mix_browse;
     else if (!strcmp(what, "mix_param")) *got = bl_ui.mix_param + 1;
     else if (!strcmp(what, "mix_edited")) *got = bl_ui.mix_edited;
     else if (!strcmp(what, "mix_edit")) *got = bl_ui.mix_edit;

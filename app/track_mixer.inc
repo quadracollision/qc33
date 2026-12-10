@@ -48,7 +48,7 @@ enum { MIX_SELECT, MIX_ADD, MIX_REMOVE, MIX_REPLACE };
 static void bl_mix_focus_slot(unsigned track, unsigned slot)
 {
     bl_ui.mix_focus = (uint8_t)slot;
-    bl_ui.mix_param = bl_ui.mix_edited = 0;
+    bl_ui.mix_param = bl_ui.mix_edited = bl_ui.mix_browse = 0;
     if (!mixer[track].fx[slot].effect)
         bl_ui.mix_edit = 0;
 }
@@ -72,19 +72,19 @@ static void bl_mix_select(unsigned action)
         plat_unlock(lock);
         return;
     }
-    if (action == MIX_SELECT && bl_ui.mix_edit) {
-        if (m->fx[i].effect) {
+    if (action == MIX_SELECT) {
+        if (bl_ui.mix_edit && m->fx[i].effect) {
             details[i].bypass ^= 1u;
             bl_mix_reset_track(bl_ui.track);
             bl_ui.dirty = 1;
         }
-    } else if (action == MIX_REPLACE || action == MIX_SELECT || action == MIX_ADD) {
+    } else if (action == MIX_REPLACE || action == MIX_ADD) {
         if (action == MIX_REPLACE) {
             if (!m->fx[i].effect || m->fx[i].effect == bl_ui.mix_available) {
                 plat_unlock(lock);
                 return;
             }
-        } else if (action == MIX_SELECT || m->fx[i].effect) {
+        } else if (m->fx[i].effect) {
             for (i = 0; i < BL_MIX_SLOTS && m->fx[i].effect; i++) {}
         }
         if (i < BL_MIX_SLOTS) {
@@ -111,6 +111,7 @@ static void bl_turn_mixer(unsigned track, unsigned encoder, int delta)
                 bl_ui.mix_param = (uint8_t)clamp(bl_ui.mix_param + delta, 0, (int)count - 1);
             bl_ui.mix_edited = 0;
         } else {
+            bl_ui.mix_browse = 1;
             bl_ui.mix_available = (uint8_t)clamp(bl_ui.mix_available + delta, 1, BL_MIX_EFFECTS - 1);
         }
         return;

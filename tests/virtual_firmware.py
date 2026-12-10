@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as directory:
     audio = boot(flash,
                  "850:pot:790,1000:ENV,1190:ENV^,1280:GLO,1400:14@110,1650:14^,1740:GLO^,"
                  "2000:PLAY,2120:PLAY^,2200:HOME,2360:HOME^,2500:HOME,2600:PLAY,2750:PLAY^,2790:HOME^,"
-                 "2850:GLO,2970:GLO^,3070:SCL,3210:SCL^,3350:e0:2,3500:e2:-1,3650:e3:-1,"
+                 "2850:GLO,2970:GLO^,3070:ARP,3210:ARP^,3350:e0:2,3500:e2:-1,3650:e3:-1,"
                  "3800:e4:-1,3950:e5:-2,4110:SAVE,4290:SAVE^",
                  4800, "edit", strict=True)
     assert peak(audio, 0, 1.5) == 0, "Sound before PLAY"

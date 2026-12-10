@@ -202,7 +202,10 @@ expect track 1
 tap GLO
 expect view 0
 tap GLO
+expect mix_browse 0
 tap SEL
+expect mix_selected_effect 0
+tap ARP
 expect mix_effect 1
 expect mix_edit 1
 tap FX
@@ -211,7 +214,7 @@ spin ALGO 1
 expect mix_available 1
 spin SELECT 1
 expect mix_available 2
-tap SEL
+tap ARP
 expect mix_edit 1
 press GLO
 tap SEL
@@ -540,7 +543,7 @@ tap HOME
 tap GLO
 spin SELECT 8
 expect mix_available 9
-tap SEL
+tap ARP
 expect mix_effect 9
 spin K3 -63
 expect mix_extra 64
@@ -549,7 +552,7 @@ tap SEL
 release GLO
 tap FX
 spin SELECT 1
-tap SEL
+tap ARP
 expect mix_effect 10
 spin K3 2
 expect mix_extra 2

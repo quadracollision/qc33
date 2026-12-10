@@ -32,7 +32,7 @@ static void bl_open_view(uint8_t view)
         bl_ui.mix_close_pending = 0;
         bl_ui.fx_detail = bl_ui.fx_param = bl_ui.fx_edited = 0;
         if (view == VIEW_MIX)
-            bl_ui.mix_edit = bl_ui.mix_param = 0;
+            bl_ui.mix_edit = bl_ui.mix_browse = bl_ui.mix_param = 0;
         if (view == VIEW_SONG)
             bl_ui.song_bar = BL_SONG_BARS;
         if (view == VIEW_KEYS)
@@ -363,6 +363,7 @@ static void bl_press(unsigned button)
     case B_FX:
         if (bl_ui.view == VIEW_MIX) {
             bl_ui.mix_edit = !bl_ui.mix_edit && mixer[bl_ui.track].fx[bl_ui.mix_focus].effect;
+            bl_ui.mix_browse = 0;
             bl_ui.mix_param = bl_ui.mix_edited = 0;
         } else if (bl_ui.view == VIEW_FX) {
             bl_ui.fx_param = bl_ui.fx_edited = 0;
