@@ -55,6 +55,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "playing")) *got = playing;
     else if (!strcmp(what, "step")) *got = play_step[bl_ui.track] + 1;
     else if (!strcmp(what, "view")) *got = bl_ui.view;
+    else if (!strcmp(what, "capture_menu")) *got = bl_capture.menu;
     else if (!strcmp(what, "selected_step")) *got = bl_ui.step + 1;
     else if (!strcmp(what, "selected_velocity")) *got = p->steps[bl_ui.step].velocity;
     else if (!strcmp(what, "selected_pitch")) *got = p->steps[bl_ui.step].pitch;
@@ -178,6 +179,7 @@ int app_expect(const char *what, int *got)
         for (unsigned id = 1; id < BL_EFFECTS; id++)
             *got += fx.effect[id].effect != 0;
     } else if (!strcmp(what, "mix_effect")) *got = mixer[bl_ui.track].fx[0].effect;
+    else if (!strcmp(what, "mix_selected_effect")) *got = mixer[bl_ui.track].fx[bl_ui.mix_focus].effect;
     else if (!strcmp(what, "mix_extra")) *got = mix_detail[bl_ui.track][bl_ui.mix_focus].value[0];
     else if (!strcmp(what, "mix_extra_2")) *got = mix_detail[bl_ui.track][bl_ui.mix_focus].value[1];
     else if (!strcmp(what, "mix_extra_3")) *got = mix_detail[bl_ui.track][bl_ui.mix_focus].value[2];

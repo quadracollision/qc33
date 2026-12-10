@@ -1,9 +1,8 @@
 wait 650
 master 4096
 tap LFO
-press GLO
-tap EDIT
-release GLO
+tap REC
+expect capture_menu 1
 tap REC
 expect view 1
 key 7 down 110
@@ -34,16 +33,16 @@ expect sample_end 0
 spin SELECT 1
 expect sample_end 191
 tap EDIT
-press GLO
-tap EDIT
-release GLO
+tap REC
 tapkey w0
 expect selected_step 1
 expect step_instrument 43
 tap ARP
 expect sample_slot 3
 expect bank_frames 44100
-tap REC
+press GLO
+tap LFO
+release GLO
 tapkey w0
 tap ARP
 expect slices 1

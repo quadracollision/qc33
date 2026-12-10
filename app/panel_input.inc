@@ -58,7 +58,7 @@ static void bl_focus_slot(unsigned track, unsigned slot)
     if (track != bl_ui.track || slot != bl_ui.slot[track]) {
         bl_ui.step = 0;
         bl_ui.note_first = 0;
-        bl_ui.mix_param = bl_ui.mix_edited = 0;
+        bl_mix_focus_slot(track, bl_ui.mix_focus);
         bl_ui.record_keys = 0;
         if (bl_ui.view == VIEW_FX || bl_ui.view == VIEW_SLICES)
             bl_ui.page = 0;
@@ -254,6 +254,12 @@ static void bl_press(unsigned button)
 {
     if (button != B_HOME && button != B_EDIT)
         bl_ui.delete_until = 0;
+    if (button == B_PLAY && (bl_ui.buttons & (1u << B_HOME))) {
+        uint32_t lock = plat_lock();
+        bl_stop();
+        plat_unlock(lock);
+        return;
+    }
     if (bl_capture_running && button != B_OCTUP && button != B_OCTDN) {
         if (button == B_REC)
             bl_finish_capture();
@@ -285,17 +291,11 @@ static void bl_press(unsigned button)
             bl_project_select();
         else if (button == B_HOME)
             bl_open_view(VIEW_TRACKS);
-        else if (button == B_PLAY && (bl_ui.buttons & (1u << B_HOME)))
-            app_panic();
         return;
     }
     switch (button) {
     case B_PLAY:
-        if (bl_ui.buttons & (1u << B_HOME)) {
-            uint32_t lock = plat_lock();
-            bl_stop();
-            plat_unlock(lock);
-        } else if (bl_ui.view == VIEW_TRACKS || bl_ui.view == VIEW_MIX) {
+        if (bl_ui.view == VIEW_TRACKS || bl_ui.view == VIEW_MIX) {
             bl_launch_focused();
         } else if (bl_ui.view == VIEW_SLICES && (bl_ui.slice_range || (bl_ui.buttons & (1u << B_GLO)))) {
             bl_sampler_preview_step();
@@ -332,15 +332,22 @@ static void bl_press(unsigned button)
                 app_say("HOME+EDIT again to delete", "");
                 bl_ui.delete_until = bl_ui.msg_until = plat_ms() + 4000u;
             }
-        } else if (bl_ui.view == VIEW_FX) {
-            uint32_t lock = plat_lock();
-            int i = bl_instrument_index(bl_ui.track, bl_ui.slot[bl_ui.track], bl_ui.step);
-            if (i >= 0) {
-                bl_remove_extra((unsigned)i);
-                bl_ui.fx_param = bl_ui.fx_edited = 0;
-                bl_ui.dirty = 1;
+        } else if (bl_ui.view == VIEW_MIX) {
+            bl_mix_select(MIX_REMOVE);
+            bl_ui.mix_edit = 0;
+        } else if (bl_ui.view == VIEW_FX && !bl_ui.fx_page) {
+            if (bl_ui.buttons & (1u << B_GLO)) {
+                uint32_t lock = plat_lock();
+                int i = bl_instrument_index(bl_ui.track, bl_ui.slot[bl_ui.track], bl_ui.step);
+                if (i >= 0) {
+                    bl_remove_extra((unsigned)i);
+                    bl_ui.fx_param = bl_ui.fx_edited = 0;
+                    bl_ui.dirty = 1;
+                }
+                plat_unlock(lock);
+            } else {
+                bl_fx_select(1);
             }
-            plat_unlock(lock);
         } else if (bl_ui.view == VIEW_SLICES) {
             if (bl_ui.buttons & (1u << B_GLO)) {
                 bl_capture.menu = 1;
@@ -355,7 +362,7 @@ static void bl_press(unsigned button)
         break;
     case B_FX:
         if (bl_ui.view == VIEW_MIX) {
-            bl_ui.mix_edit ^= 1u;
+            bl_ui.mix_edit = !bl_ui.mix_edit && mixer[bl_ui.track].fx[bl_ui.mix_focus].effect;
             bl_ui.mix_param = bl_ui.mix_edited = 0;
         } else if (bl_ui.view == VIEW_FX) {
             bl_ui.fx_param = bl_ui.fx_edited = 0;
@@ -369,10 +376,13 @@ static void bl_press(unsigned button)
         }
         break;
     case B_ARP:
-        if (bl_ui.view == VIEW_FX && !bl_ui.fx_page) {
-            int remove = (bl_ui.buttons & (1u << B_GLO)) != 0;
-            if (remove || !bl_ui.fx_detail)
-                bl_fx_select(remove);
+        if (bl_ui.view == VIEW_MIX) {
+            bl_ui.mix_close_pending = 0;
+            if (!bl_ui.mix_edit)
+                bl_mix_select(bl_ui.buttons & (1u << B_GLO) ? MIX_REPLACE : MIX_ADD);
+        } else if (bl_ui.view == VIEW_FX && !bl_ui.fx_page && !bl_ui.fx_detail) {
+            if (!(bl_ui.buttons & (1u << B_GLO)))
+                bl_fx_select(0);
         } else if (bl_ui.view == VIEW_SLICES) {
             int remove = (bl_ui.buttons & (1u << B_GLO)) != 0;
             if (bl_ui.slice_range)
@@ -406,14 +416,19 @@ static void bl_press(unsigned button)
         }
         break;
     case B_LFO:
-        bl_open_view(VIEW_SLICES);
+        if (bl_ui.view == VIEW_SLICES && !bl_ui.slice_range && (bl_ui.buttons & (1u << B_GLO)))
+            bl_ui.slice_play ^= 1u;
+        else
+            bl_open_view(VIEW_SLICES);
         break;
     case B_REC:
         if (bl_ui.view == VIEW_SLICES) {
             if (bl_ui.buttons & (1u << B_GLO))
                 bl_clear_slices();
-            else if (!bl_ui.slice_range)
-                bl_ui.slice_play ^= 1u;
+            else {
+                bl_capture.menu = 1;
+                bl_ui.slice_range = bl_ui.slice_play = 0;
+            }
             break;
         }
         bl_ui.record ^= 1u;
@@ -435,7 +450,7 @@ static void bl_press(unsigned button)
     case B_SEL:
         if (bl_ui.view == VIEW_MIX) {
             bl_ui.mix_close_pending = 0;
-            bl_mix_select((bl_ui.buttons & (1u << B_GLO)) != 0);
+            bl_mix_select(bl_ui.buttons & (1u << B_GLO) ? MIX_REMOVE : MIX_SELECT);
         } else if ((bl_ui.buttons & (1u << B_GLO)) &&
                    (bl_ui.view == VIEW_FX || (bl_ui.view == VIEW_PARAMS && !bl_ui.param_menu))) {
             bl_open_preset_browser();
@@ -457,8 +472,7 @@ static void bl_press(unsigned button)
             bl_focus_slot(track, slot);
             plat_unlock(lock);
         } else if (bl_ui.view == VIEW_MIX) {
-            bl_ui.mix_focus = (uint8_t)clamp(bl_ui.mix_focus + (button == B_OCTUP ? -1 : 1), 0, BL_MIX_SLOTS - 1);
-            bl_ui.mix_param = 0;
+            bl_mix_focus_slot(bl_ui.track, (unsigned)clamp(bl_ui.mix_focus + (button == B_OCTUP ? -1 : 1), 0, BL_MIX_SLOTS - 1));
         } else {
             int last = bl_ui.view == VIEW_SONG ? BL_SONG_PAGES - 1 : (bl_selected_pattern()->length - 1) / 16;
             bl_ui.page = (uint8_t)clamp(bl_ui.page + (button == B_OCTUP ? 1 : -1), 0, last);
@@ -517,7 +531,7 @@ static void bl_turn(unsigned encoder, int delta)
             unsigned next = (unsigned)clamp((int)track + delta, 0, BL_TRACKS - 1);
             bl_focus_slot(next, bl_ui.slot[next]);
         }
-    } else if (encoder == EN_PRESET && !(bl_ui.view == VIEW_FX && bl_ui.fx_detail)) {
+    } else if (encoder == EN_PRESET && bl_ui.view != VIEW_FX) {
         unsigned slot = (unsigned)clamp((int)bl_ui.slot[track] + delta, 0, BL_PATTERNS - 1);
         bl_focus_slot(track, slot);
     } else if (encoder == EN_K4 && (bl_ui.view == VIEW_TRACKS || bl_ui.view == VIEW_SONG)) {

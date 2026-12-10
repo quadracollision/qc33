@@ -27,6 +27,9 @@ wait 125
 expect wave_step 2
 expect wave_source 1
 expect wave_audible 1
+tap REC
+expect capture_menu 1
 press HOME
 tap PLAY
 release HOME
+expect playing 0

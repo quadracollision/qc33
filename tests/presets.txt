@@ -101,7 +101,9 @@ tap PLAY
 release HOME
 tap FX
 tapkey w2
+press GLO
 tap EDIT
+release GLO
 expect project_preset_count 0
 
 press HOME

@@ -169,20 +169,16 @@ static void bl_home_hints(void)
 {
     cv_rect(0, 209, 240, 31, BL_BAR_BG);
     if (bl_ui.view == VIEW_SONG) {
-        bl_text(5, 211, "SELECT Track  PRESET Pattern", 9, BL_LIGHT, 167);
-        bl_text(170, 211, playing ? "PLAY Stop" : "PLAY Start", 9, C_WHITE, 238);
+        bl_text(5, 211, "SELECT Track  PRESET Pattern", 9, BL_LIGHT, 153);
+        bl_text(153, 211, playing ? "HOME+PLAY Stop" : "PLAY Start", 9, playing ? BL_GREEN : C_WHITE, 238);
         bl_text(5, 225, "White keys Place", 9, BL_LIGHT, 107);
         bl_text(112, 225, "GLO + key Remove", 9, BL_LIGHT, 238);
     } else {
         bl_text(5, 211, playing && !transport_song ? "PLAY Queue" : "PLAY Launch", 9, C_WHITE, 78);
         bl_text(73, 211, "HOME+EDIT Delete", 9, C_WHITE, 161);
         bl_text(162, 211, "OCT+/- Pattern", 9, C_WHITE, 238);
-        if (playing) {
-            bl_text(5, 225, "HOME+PLAY Stop", 9, BL_GREEN, 125);
-        } else {
-            bl_text(5, 225, "FX Step FX", 9, BL_LIGHT, 72);
-            bl_text(76, 225, "GLO Mixer", 9, BL_LIGHT, 138);
-        }
+        bl_text(5, 225, "FX Step FX", 9, BL_LIGHT, 72);
+        bl_text(76, 225, "GLO Mixer", 9, BL_LIGHT, 138);
         bl_text(130, 225, "HOME+SAVE Projects", 9, BL_LIGHT, 238);
     }
 }
@@ -193,6 +189,8 @@ static void bl_header(void)
     bl_wordmark(6, 6, 2);
     if (bl_ui.view == VIEW_SONG)
         bl_text(80, 6, "Arrangement", 13, C_WHITE, 171);
+    else if (playing)
+        bl_text(76, 8, "HOME+PLAY Stop", 9, BL_GREEN, 173);
     bl_text(174, 8, "BPM", 9, BL_LIGHT, 202);
     cv_rect(203, 4, 32, 19, BL_LIGHT);
     char tempo[12];

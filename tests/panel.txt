@@ -137,9 +137,7 @@ spin SELECT 1
 expect fx_available 3
 tap ARP
 expect fx_count 2
-press GLO
-tap ARP
-release GLO
+tap EDIT
 expect fx_count 1
 tap ARP
 expect fx_count 2
@@ -162,9 +160,9 @@ expect view 6
 expect fx_count 2
 tap FX
 expect fx_detail 0
-spin K1 -1
+spin PRESET -1
 expect selected_fx 2
-spin K1 1
+spin PRESET 1
 expect selected_fx 3
 tap ENV
 expect view 1
@@ -302,7 +300,9 @@ press GLO
 tap ARP
 release GLO
 expect slices 1
-tap REC
+press GLO
+tap LFO
+release GLO
 master 4096
 peakreset
 tapkey w0
@@ -505,10 +505,9 @@ tap ARP
 spin SELECT 4
 tap ARP
 expect fx_count 5
-spin K1 8
-press GLO
-tap ARP
-release GLO
+spin PRESET 8
+expect focused_slot 16
+tap EDIT
 expect fx_count 4
 tap ENV
 tap EDIT
@@ -605,9 +604,7 @@ expect fx_count 2
 expect selected_fx 16
 expect fx_length 3
 expect step_fx_b 100
-press GLO
-tap ARP
-release GLO
+tap EDIT
 expect fx_count 1
 tap ENV
 tap EDIT

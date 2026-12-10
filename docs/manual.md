@@ -90,16 +90,16 @@ The 16 user slots carry across projects. A user preset assigned to a step keeps 
 Press **FX** to open the effect list. Use a white key to choose a step on the displayed page. For patterns longer than 16 steps, use **OCT−/OCT+** to change pages.
 
 1. Turn **SELECT** to highlight an effect in **Available** and press **ARP** to add it.
-2. Turn **K1** to highlight an effect in **Applied**. Press **FX** to edit it, or **GLO+ARP** to remove it.
+2. Turn **PRESET** to highlight an effect in **Applied**. Press **FX** to edit it, or **EDIT** to remove it.
 3. Adjust step velocity with **K2**. Use **GLO+K2** to shift the step pitch or chord.
 
-Turn **ALGO** here to assign an instrument to the selected step. Press **EDIT** to return that step to the pattern instrument. On a sample pattern, **GLO+ENV** opens sample fades.
+Turn **ALGO** here to assign an instrument to the selected step. Press **GLO+EDIT** to return that step to the pattern instrument. On a sample pattern, **GLO+ENV** opens sample fades.
 
 ## Step FX parameters
 
 ![Stutter repeats, pitch speed, and length knobs](screens/step-fx-params.png)
 
-Press **FX** from the effect list with an applied effect highlighted. Turn **SELECT** to choose the first parameter, then turn the displayed **K1–K4** knobs to edit. Turn **PRESET** to switch between the step’s applied effects. Press **FX** to return to the list.
+Press **FX** from the effect list with an applied effect highlighted. Turn **SELECT** to choose the first parameter, then turn the displayed **K1–K4** knobs to edit. Turn **PRESET** to switch between the step’s applied effects. Press **FX** to return to the list. **EDIT** removes the selected effect.
 
 - **Stutter** repeats a hit. Set **Repeats** and **Pitch speed** to change the rhythm and pitch of the repeats. A pitch-speed value of 32 is normal.
 - **Nudge** delays the hit within the step. The colored part of its pad shifts right as you add delay.
@@ -114,7 +114,7 @@ Use **Length** to extend an effect over later steps. You can also select a later
 From **HOME**, press **GLO**. The selected track’s column becomes its mixer strip, while the other columns show their patterns. Press a white key in a different column to move the mixer to that track.
 
 - **K1** sets track pan. **K2** sets track volume.
-- Turn **SELECT** to browse available mixer effects. Press **SEL** to add one in a free insert slot and open its controls.
+- Turn **PRESET** to select an empty insert. Turn **SELECT** to browse available mixer effects, then press **ARP** to add the highlighted effect to that insert and open its controls. To replace an effect, focus its slot with **PRESET**, highlight the new effect with **SELECT**, then press **GLO+ARP**.
 - Turn **PRESET** to choose an existing insert, then press **FX** to open it. A track can hold four inserts.
 - Press **GLO** to close the mixer.
 
@@ -124,7 +124,7 @@ From **HOME**, press **GLO**. The selected track’s column becomes its mixer st
 
 Turn **SELECT** to highlight a parameter for **K1**. **K2–K4** control the next three rows, so turning SELECT also brings later parameters within reach. Turn **PRESET** to switch inserts.
 
-Press **SEL** to toggle bypass. Hold **GLO** and press **SEL** to remove the insert. Press **FX** to go back to the track strip. Press **GLO** to return to the track grid.
+Press **SEL** to toggle bypass. Press **EDIT** to remove the insert. Press **FX** to go back to the track strip. Press **GLO** to return to the track grid.
 
 ## Arrangement
 
@@ -150,7 +150,7 @@ Press **LFO** to open Sampler. It shows the waveform of the most recent hit in t
 
 ### Record and place a take
 
-1. Stop playback. From Sampler, hold **GLO** and press **EDIT** to open the recorder.
+1. Stop playback. From Sampler, press **REC** to open the recorder.
 2. Choose **FM-1 audio**. Press **REC** and play the instrument on the FM-1. Press **REC** again to finish or **HOME** to cancel. For external audio on the hardware, turn **SELECT** to **USB audio** and send audio to the FM-1 from a computer.
 3. Press **PLAY** to audition the take. Choose a destination with **PRESET** or a white key, then press **SEL** to place it on that step. **ARP** uses the take as the pattern’s instrument.
 4. Press **EDIT** to return to Sampler, then **SAVE** to keep your project’s assignments.
@@ -159,7 +159,7 @@ The default compressed bank holds eight samples and about 5.75 seconds of audio 
 
 ### Use slice markers
 
-In Sampler’s marker view, **K1/K2** move the cursor, **K3** selects a marker, and **K4** zooms. **ARP** assigns the marker to the step. **GLO+ENV** switches between cutting at the next marker and playing through to the end. **REC** switches the white keys between step selection and slice audition.
+In Sampler’s marker view, **K1/K2** move the cursor, **K3** selects a marker, and **K4** zooms. **ARP** assigns the marker to the step. **GLO+ENV** switches between cutting at the next marker and playing through to the end. **GLO+LFO** switches the white keys between step selection and slice audition.
 
 ## Projects
 

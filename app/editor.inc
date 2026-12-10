@@ -295,7 +295,7 @@ static void bl_draw_fx_parameters(const bl_pattern_t *p, const bl_step_fx_t *fx,
         bl_draw_fx_card(mask, FX_AUX, "Ramp time", count, aux * 127u / (BL_STEPS - 1u));
     }
     bl_text(9, 205, "SELECT Parameter     PRESET Effect", 9, C_WHITE, 231);
-    bl_text(9, 219, "FX Back   SEL Params   GLO+ARP Remove", 9, BL_LIGHT, 231);
+    bl_text(9, 219, "FX Back   SEL Params   EDIT Remove", 9, BL_LIGHT, 231);
 }
 
 static uint32_t bl_draw_step_fx(const bl_pattern_t *p)
@@ -354,7 +354,7 @@ static uint32_t bl_draw_step_fx(const bl_pattern_t *p)
         bl_text(165, 78, "GLO+SEL Presets", 9, BL_LIGHT, 236);
     }
     bl_text(9, 143, "Available (SELECT)", 9, C_WHITE, 118);
-    bl_text(123, 143, "Applied (K1)", 9, selected ? BL_CLIP : C_WHITE, 233);
+    bl_text(123, 143, "Applied (PRESET)", 9, selected ? BL_CLIP : C_WHITE, 233);
     cv_rect(8, 158, 109, 54, C_BLACK);
     cv_rect(122, 158, 110, 54, C_BLACK);
     bl_border(8, 158, 109, 54, BL_GRAY);
@@ -383,8 +383,9 @@ static uint32_t bl_draw_step_fx(const bl_pattern_t *p)
         bl_text(127, 159, "No effects", 9, BL_GRAY, 228);
     bl_list_thumb(113, 160, 49, (unsigned)start - 1u, 3, BL_FX_MENU_COUNT);
     bl_list_thumb(228, 160, 49, first, 3, count);
-    bl_action(8, 216, 109, "ARP  ADD FX", BL_CLIP);
-    bl_action(122, 216, 110, "GLO+ARP  REMOVE", BL_RED);
+    bl_action(8, 216, 65, "ARP Add", BL_CLIP);
+    bl_action(77, 216, 70, "EDIT Remove", BL_RED);
+    bl_action(151, 216, 81, "GLO+EDIT Reset", BL_LIGHT);
     return lights;
 }
 
@@ -425,7 +426,7 @@ static uint32_t bl_draw_slicer(const bl_pattern_t *p)
                 bl_border(10, 159, 220, 35, BL_EDGE);
                 bl_center(10, 169, 220, "PLAY Audition step", 9, BL_LIGHT);
             }
-            bl_text(9, 214, "ALGO Choose sample    EDIT Back", 9, BL_LIGHT, 231);
+            bl_text(9, 214, "ALGO Sample    EDIT Back    REC Record", 9, BL_LIGHT, 231);
             return lights;
         }
         unsigned start, end;
@@ -436,7 +437,7 @@ static uint32_t bl_draw_slicer(const bl_pattern_t *p)
         bl_value(9, 196, "K1 Start %", (int)((start * 100u + 127u) / 255u), BL_GREEN);
         bl_value(115, 196, "K2 End %", (int)((end * 100u + 127u) / 255u), BL_YELLOW);
         int heard = bl_draw_step_wave(210, 11, 0, &wave_step, &wave_source);
-        bl_text(9, heard ? 222 : 214, "PLAY Audition  ARP Enable  EDIT Back", 9, BL_LIGHT, 231);
+        bl_text(9, heard ? 222 : 214, "ARP Enable   EDIT Back   REC Record", 9, BL_LIGHT, 231);
         return lights;
     }
     int live = !bl_ui.slice_play && bl_draw_step_wave(159, 35, playing, &wave_step, &wave_source);
@@ -455,14 +456,14 @@ static uint32_t bl_draw_slicer(const bl_pattern_t *p)
     }
     if (sound->source != BL_SAMPLE || live) {
         bl_text(9, 202, "SELECT Step   GLO+PLAY Audition", 9, BL_LIGHT, 231);
-        bl_text(9, 218, "EDIT Range    GLO+EDIT Record", 9, BL_LIGHT, 231);
+        bl_text(9, 218, "EDIT Range    REC Record", 9, BL_LIGHT, 231);
         return lights;
     }
     bl_text(9, 193, "K1/K2 Cursor    K3 Marker    K4 Zoom", 9, BL_LIGHT, 234);
     bl_action(8, 206, 77, "GLO+REC Clear", BL_RED);
     bl_action(89, 206, 84, bl_ui.slice_end ? "GLO+ENV Cut" : "GLO+ENV Tail", BL_LIGHT);
-    bl_action(177, 206, 55, bl_ui.slice_play ? "REC Play" : "REC Slice", bl_ui.slice_play ? BL_GREEN : BL_LIGHT);
-    bl_text(9, 222, "EDIT Range    GLO+EDIT Record    ARP Assign", 9, BL_LIGHT, 235);
+    bl_action(177, 206, 55, "ARP Set", bl_ui.slice_play ? BL_GREEN : BL_LIGHT);
+    bl_text(9, 222, "REC Record   GLO+LFO Slice keys   EDIT Range", 9, BL_LIGHT, 235);
     return lights;
 }
 
@@ -988,14 +989,17 @@ static uint32_t bl_mixer_draw(void)
     uint32_t lights = bl_tracks_draw();
     const bl_mix_t *m = &mixer[track];
     bl_strip_tabs(x, m);
+    const bl_mix_fx_t *fx = &m->fx[bl_ui.mix_focus];
 
     cv_rect(0, 209, 240, 31, BL_BAR_BG);
-    bl_text(5, 210, "GLO Close", 9, BL_LIGHT, 70);
-    bl_text(78, 210, "PRESET Insert", 9, BL_LIGHT, 151);
+    bl_text(5, 210, "GLO Close", 9, BL_LIGHT, 59);
+    bl_text(62, 210, "PRESET Slot", 9, BL_LIGHT, 126);
+    if (fx->effect) {
+        bl_text(128, 210, bl_ui.mix_edit ? "FX Strip" : "FX Edit", 9, C_WHITE, 173);
+        bl_text(175, 210, "EDIT Remove", 9, BL_LIGHT, 238);
+    }
     if (bl_ui.mix_edit) {
-        const bl_mix_fx_t *fx = &m->fx[bl_ui.mix_focus];
         const bl_mix_detail_t *detail = &mix_detail[track][bl_ui.mix_focus];
-        bl_text(160, 210, "FX Strip", 9, C_WHITE, 236);
         if (fx->effect) {
             unsigned values[] = {fx->amount, fx->color, detail->value[0], detail->value[1], detail->value[2]};
             bl_text(x + 4, 73, mix_names[fx->effect], 9, BL_ORANGE, x + 72);
@@ -1029,10 +1033,12 @@ static uint32_t bl_mixer_draw(void)
             bl_text(x + 4, 76, "Empty insert", 10, BL_LIGHT, x + 72);
         }
     } else {
-        bl_value(x + 5, 74, "Pan", m->pan, BL_LIGHT);
+        if (fx->effect && !playing)
+            bl_text(80, 8, mix_names[fx->effect], 9, BL_ORANGE, 170);
+        bl_value(x + 5, 74, "K1 Pan", m->pan, BL_LIGHT);
         cv_rect(x + 6, 92, 61, 7, C_BLACK);
         cv_rect(x + 6 + m->pan * 58u / 127u, 92, 3, 7, BL_ORANGE);
-        bl_text(x + 5, 101, "Volume", 10, BL_LIGHT, x + 70);
+        bl_text(x + 5, 101, "K2 Volume", 10, BL_LIGHT, x + 70);
         int h = m->volume * 38u / 127u;
         cv_rect(x + 17, 115, 40, 38, BL_SLOT_BG);
         cv_rect(x + 17, 153 - h, 40, h, BL_RED);
@@ -1052,10 +1058,10 @@ static uint32_t bl_mixer_draw(void)
                 cv_rect(x + 2, y, 70, 12, BL_TRACK_BLUE);
             bl_text(x + 5, y, mix_names[effect], 10, effect == bl_ui.mix_available ? C_WHITE : BL_LIGHT, x + 72);
         }
-        bl_text(160, 210, "FX Edit insert", 9, C_WHITE, 236);
-        bl_text(5, 224, "K1 Pan  K2 Vol", 10, BL_LIGHT, 79);
-        bl_text(85, 224, "SELECT Effect", 10, BL_LIGHT, 155);
-        bl_text(161, 224, "SEL Add", 10, BL_LIGHT, 236);
+        bl_text(5, 224, "SELECT Effect", 10, BL_LIGHT, 83);
+        bl_text(89, 224, "ARP Add", 10, BL_LIGHT, 145);
+        if (fx->effect)
+            bl_text(145, 224, "GLO+ARP Replace", 9, BL_LIGHT, 236);
     }
     return lights;
 }

@@ -33,5 +33,12 @@ tapkey w2
 expect step_instrument 2
 tapkey w1
 expect step_instrument 1
+tap ARP
+expect fx_count 1
 tap EDIT
+expect fx_count 0
+expect step_instrument 1
+press GLO
+tap EDIT
+release GLO
 expect step_instrument 2

@@ -1,0 +1,14 @@
+# Changelog
+
+## v0.1.2
+
+- Step FX and the Home Mixer share effect controls. SELECT browses effects or parameters, PRESET selects an applied effect or insert, ARP adds, and EDIT removes. FX opens or closes the parameter view, where K1–K4 edit from the highlighted parameter onward.
+- Selecting an empty mixer insert opens the effect list automatically. ARP adds to the selected empty insert. GLO+ARP replaces an occupied insert.
+- Turning PRESET in Step FX keeps you on the current pattern. GLO+EDIT resets the selected step’s instrument assignment.
+- REC opens the Sampler recorder. GLO+LFO toggles slice audition in the marker view.
+- HOME+PLAY stops playback across screens, including the Sampler recorder menu. The stop shortcut appears while playback is running.
+
+## v0.1.1
+
+- Step FX applies ALGO instrument changes to the selected step when a step key and the encoder are used together.
+- The Step FX instrument label follows the selected step’s sound assignment, including on steps covered by held notes.

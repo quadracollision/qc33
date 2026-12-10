@@ -264,7 +264,7 @@ static void bl_turn_step_fx(bl_pattern_t *p, unsigned track, unsigned encoder, i
     } else if (encoder == EN_SELECT && !bl_ui.fx_detail) {
         int index = clamp((int)bl_fx_menu_index(bl_ui.fx_available) + delta, 1, BL_FX_MENU_COUNT);
         bl_ui.fx_available = (uint8_t)bl_fx_menu_id((unsigned)index);
-    } else if (id && encoder == (bl_ui.fx_detail ? EN_PRESET : EN_K1)) {
+    } else if (id && encoder == EN_PRESET) {
         uint8_t applied[BL_EFFECTS];
         unsigned focus;
         unsigned count = bl_applied_fx(&fx, id, applied, &focus);
