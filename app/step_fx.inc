@@ -58,14 +58,26 @@ static void bl_fx_move_parameter(unsigned mask, int delta)
 
 enum { BL_FX_MENU_COUNT = BL_EFFECTS - 4 };
 
-static unsigned bl_fx_menu_index(unsigned id)
+static unsigned bl_available_fx(const bl_step_fx_t *fx, uint8_t ids[BL_FX_MENU_COUNT], unsigned *focus)
 {
-    return id > BL_SYNTH_MOD ? id - 3u : id;
-}
-
-static unsigned bl_fx_menu_id(unsigned index)
-{
-    return index > BL_SYNTH_MOD ? index + 3u : index;
+    unsigned count = 0;
+    *focus = 0;
+    for (unsigned id = 1; id < BL_EFFECTS; id++) {
+        if (id > BL_SYNTH_MOD && id <= BL_SYNTH_MOD_4)
+            continue;
+        if (id == BL_SYNTH_MOD) {
+            if (fx->effect[BL_SYNTH_MOD].effect && fx->effect[BL_SYNTH_MOD_2].effect &&
+                fx->effect[BL_SYNTH_MOD_3].effect && fx->effect[BL_SYNTH_MOD_4].effect)
+                continue;
+        } else if (fx->effect[id].effect) {
+            continue;
+        }
+        *focus += id < bl_ui.fx_available;
+        ids[count++] = (uint8_t)id;
+    }
+    if (count && *focus == count)
+        (*focus)--;
+    return count;
 }
 
 static void bl_default_effect(unsigned effect, uint8_t *a, uint8_t *b)
@@ -146,7 +158,16 @@ static void bl_fx_select(int remove)
     uint32_t lock = plat_lock();
     unsigned track = bl_ui.track, slot = bl_ui.slot[track], step = bl_ui.step;
     bl_step_fx_t fx = bl_step_effects(track, slot, step);
-    unsigned id = remove ? bl_fx_focus(&fx) : bl_ui.fx_available;
+    unsigned id = bl_fx_focus(&fx);
+    if (!remove) {
+        uint8_t available[BL_FX_MENU_COUNT];
+        unsigned focus;
+        if (!bl_available_fx(&fx, available, &focus)) {
+            plat_unlock(lock);
+            return;
+        }
+        id = available[focus];
+    }
     int ok = 1;
     const char *message = 0;
     if (remove && id) {
@@ -164,10 +185,6 @@ static void bl_fx_select(int remove)
                 id++;
         if (p->source == BL_SAMPLE) {
             message = "Choose a synth first";
-        } else if (id == BL_SYNTH_MOD_4 + 1u) {
-            message = "Four Synth Mods on this step";
-        } else if (fx.effect[id].effect) {
-            bl_ui.fx_focus = (uint8_t)id;
         } else {
             uint8_t targets[PARAM_NONE];
             int focus;
@@ -182,15 +199,13 @@ static void bl_fx_select(int remove)
             }
         }
     } else if (!remove) {
-        if (!fx.effect[id].effect) {
-            uint8_t a, b;
-            bl_default_effect(id, &a, &b);
-            ok = bl_apply_fx(track, slot, step, id, a, b);
-            if (ok)
-                bl_ui.dirty = 1;
-        }
-        if (ok)
+        uint8_t a, b;
+        bl_default_effect(id, &a, &b);
+        ok = bl_apply_fx(track, slot, step, id, a, b);
+        if (ok) {
+            bl_ui.dirty = 1;
             bl_ui.fx_focus = (uint8_t)id;
+        }
     }
     bl_ui.fx_param = bl_ui.fx_edited = 0;
     plat_unlock(lock);
@@ -262,8 +277,11 @@ static void bl_turn_step_fx(bl_pattern_t *p, unsigned track, unsigned encoder, i
             bl_ui.dirty = 1;
         }
     } else if (encoder == EN_SELECT && !bl_ui.fx_detail) {
-        int index = clamp((int)bl_fx_menu_index(bl_ui.fx_available) + delta, 1, BL_FX_MENU_COUNT);
-        bl_ui.fx_available = (uint8_t)bl_fx_menu_id((unsigned)index);
+        uint8_t available[BL_FX_MENU_COUNT];
+        unsigned focus;
+        unsigned count = bl_available_fx(&fx, available, &focus);
+        if (count)
+            bl_ui.fx_available = available[clamp((int)focus + delta, 0, (int)count - 1)];
     } else if (id && encoder == EN_PRESET) {
         uint8_t applied[BL_EFFECTS];
         unsigned focus;

@@ -43,14 +43,12 @@ tap FX
 spin K4 1
 expect fx_aux 1
 tap FX
-spin SELECT 1
 expect fx_available 23
 tap ARP
 tap FX
 spin K2 95
 expect step_fx_b 127
 tap FX
-spin SELECT 1
 expect fx_available 24
 tap ARP
 tap FX
@@ -60,7 +58,6 @@ expect step_fx_b 127
 spin K4 1
 expect fx_aux 1
 tap FX
-spin SELECT 1
 expect fx_available 25
 tap ARP
 expect fx_count 4

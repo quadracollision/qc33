@@ -371,21 +371,26 @@ static uint32_t bl_draw_step_fx(bl_panel_frame_t *frame, const bl_pattern_t *p)
     cv_rect(122, 158, 110, 54, C_BLACK);
     bl_border(8, 158, 109, 54, BL_GRAY);
     bl_border(122, 158, 110, 54, BL_GRAY);
-    int start = clamp((int)bl_fx_menu_index(bl_ui.fx_available) - 1, 1, BL_FX_MENU_COUNT - 2);
-    for (unsigned row = 0; row < 3; row++) {
-        unsigned id = bl_fx_menu_id((unsigned)start + row);
+    uint8_t ids[BL_EFFECTS];
+    unsigned focus;
+    unsigned count = bl_available_fx(&fx, ids, &focus);
+    unsigned first = count > 3u ? (unsigned)clamp((int)focus - 1, 0, (int)count - 3) : 0u;
+    for (unsigned row = 0; row < 3 && first + row < count; row++) {
+        unsigned id = ids[first + row];
         int y = 159 + (int)row * 16;
-        if (id == bl_ui.fx_available)
+        if (first + row == focus)
             cv_rect(10, y, 105, 15, BL_TRACK_BLUE);
         bl_text(13, y, effect_names[id], 9, C_WHITE, 113);
     }
+    if (!count)
+        bl_text(13, 159, "No available effects", 9, BL_GRAY, 113);
+    bl_list_thumb(113, 160, 49, first, 3, count);
+    bl_action(8, 216, 65, "ARP Add", count ? BL_CLIP : BL_GRAY);
 
-    uint8_t applied[BL_EFFECTS];
-    unsigned focus;
-    unsigned count = bl_applied_fx(&fx, selected, applied, &focus);
-    unsigned first = count > 3u && focus > 1u ? (unsigned)clamp((int)focus - 1, 0, (int)count - 3) : 0u;
+    count = bl_applied_fx(&fx, selected, ids, &focus);
+    first = count > 3u && focus > 1u ? (unsigned)clamp((int)focus - 1, 0, (int)count - 3) : 0u;
     for (unsigned row = 0; row < 3 && first + row < count; row++) {
-        unsigned id = applied[first + row];
+        unsigned id = ids[first + row];
         int y = 159 + (int)row * 16;
         if (id == selected)
             cv_rect(124, y, 106, 15, BL_TRACK_BLUE);
@@ -393,9 +398,7 @@ static uint32_t bl_draw_step_fx(bl_panel_frame_t *frame, const bl_pattern_t *p)
     }
     if (!count)
         bl_text(127, 159, "No effects", 9, BL_GRAY, 228);
-    bl_list_thumb(113, 160, 49, (unsigned)start - 1u, 3, BL_FX_MENU_COUNT);
     bl_list_thumb(228, 160, 49, first, 3, count);
-    bl_action(8, 216, 65, "ARP Add", BL_CLIP);
     bl_action(77, 216, 70, "EDIT Remove", BL_RED);
     bl_action(151, 216, 81, "GLO+EDIT Reset", BL_LIGHT);
     return lights;

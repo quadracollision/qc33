@@ -108,11 +108,14 @@ release GLO
 expect selected_pitch 7
 spin ALGO 1
 expect fx_available 1
+expect fx_available_count 22
 spin SELECT 1
 expect track 1
 tap ARP
 expect effect 2
 expect fx_count 1
+expect fx_available 3
+expect fx_available_count 21
 tap SEL
 expect view 6
 expect fx_count 1
@@ -123,7 +126,7 @@ expect fx_detail 1
 spin K1 5
 expect step_fx_a 69
 spin SELECT 1
-expect fx_available 2
+expect fx_available 3
 expect selected_fx 2
 expect step_fx_a 69
 expect fx_param 2
@@ -133,12 +136,13 @@ expect step_fx_a 69
 spin K1 -2
 tap FX
 expect fx_detail 0
-spin SELECT 1
 expect fx_available 3
 tap ARP
 expect fx_count 2
+expect fx_available 4
 tap EDIT
 expect fx_count 1
+expect fx_available 3
 tap ARP
 expect fx_count 2
 tap FX
@@ -414,10 +418,10 @@ expect chord_notes 3
 tap ENV
 expect piano 0
 tap FX
-spin SELECT 13
+spin SELECT 12
 tap ARP
 expect selected_fx 14
-spin SELECT 1
+expect fx_available 15
 tap ARP
 expect fx_count 3
 tap ENV
@@ -587,6 +591,7 @@ tap FX
 tap ARP
 expect fx_count 2
 expect selected_fx 17
+expect fx_available 16
 tap FX
 tap PLAY
 expect sequence_tone 100
@@ -609,3 +614,21 @@ expect fx_count 1
 tap ENV
 tap EDIT
 expect fx_count 0
+
+tap FX
+spin SELECT -127
+spin SELECT 15
+expect fx_available 16
+tap ARP
+tap ARP
+tap ARP
+expect fx_available 16
+tap ARP
+expect selected_fx 19
+expect fx_available 20
+expect fx_count 4
+tap EDIT
+expect fx_available 16
+expect fx_count 3
+tapkey w1
+expect fx_available_count 22

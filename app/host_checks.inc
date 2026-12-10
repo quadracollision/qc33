@@ -77,7 +77,13 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "notes_first")) *got = bl_ui.note_first + 1;
     else if (!strcmp(what, "fx_detail")) *got = bl_ui.fx_detail;
     else if (!strcmp(what, "fx_param")) *got = bl_ui.fx_param + 1u;
-    else if (!strcmp(what, "fx_available")) *got = bl_ui.fx_available;
+    else if (!strcmp(what, "fx_available") || !strcmp(what, "fx_available_count")) {
+        bl_step_fx_t fx = bl_step_effects(bl_ui.track, bl_ui.slot[bl_ui.track], bl_ui.step);
+        uint8_t available[BL_FX_MENU_COUNT];
+        unsigned focus;
+        unsigned count = bl_available_fx(&fx, available, &focus);
+        *got = !strcmp(what, "fx_available") ? (count ? available[focus] : BL_NONE) : (int)count;
+    }
     else if (!strcmp(what, "fx_aux")) {
         unsigned track = bl_ui.track;
         bl_step_fx_t fx = bl_step_effects(track, bl_ui.slot[track], bl_ui.step);
