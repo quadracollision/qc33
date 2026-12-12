@@ -367,6 +367,7 @@ static void bl_init_project(void)
 static void bl_reset_project_selection(void)
 {
     bl_set_song_end();
+    bl_ui.note_entry.effect = BL_NONE;
     bl_ui.dirty = 0;
     bl_ui.step = bl_ui.page = bl_ui.piano = bl_ui.note_first = 0;
     bl_ui.param_focus = bl_ui.param_menu = bl_ui.param_edited = bl_ui.mix_edited = 0;

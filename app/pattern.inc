@@ -82,10 +82,9 @@ static unsigned bl_step_source(unsigned track, unsigned slot, unsigned step)
            project_presets[lock->a - BL_PROJECT_PRESET_BASE].sound[0];
 }
 
-static const bl_pattern_t *bl_step_sound(const bl_pattern_t *p, unsigned track, unsigned slot,
-                                         unsigned step, bl_pattern_t *sound, bl_patch_t *patch)
+static const bl_pattern_t *bl_sound_for_instrument(const bl_pattern_t *p, unsigned track, unsigned slot,
+                                                  const bl_extra_fx_t *lock, bl_pattern_t *sound, bl_patch_t *patch)
 {
-    const bl_extra_fx_t *lock = bl_instrument_lock(track, slot, step);
     if (patch)
         *patch = patches[track][slot];
     if (!lock)
@@ -118,6 +117,20 @@ static const bl_pattern_t *bl_step_sound(const bl_pattern_t *p, unsigned track, 
             sound->slice_count = 0;
     }
     return sound;
+}
+
+static const bl_pattern_t *bl_step_sound(const bl_pattern_t *p, unsigned track, unsigned slot,
+                                         unsigned step, bl_pattern_t *sound, bl_patch_t *patch)
+{
+    return bl_sound_for_instrument(p, track, slot, bl_instrument_lock(track, slot, step), sound, patch);
+}
+
+static const bl_extra_fx_t *bl_note_entry_lock(const bl_pattern_t *p, unsigned track, unsigned slot, unsigned step)
+{
+    const bl_extra_fx_t *lock = bl_instrument_lock(track, slot, step);
+    if (!lock && !p->steps[step].velocity && bl_ui.note_entry.effect)
+        return &bl_ui.note_entry;
+    return lock;
 }
 
 static const bl_pattern_t *bl_fx_sound(const bl_pattern_t *p, unsigned track, unsigned slot,
@@ -201,6 +214,18 @@ static int bl_write_step_instrument(unsigned track, unsigned slot, unsigned step
             bl_reclaim_step_preset(previous.a);
     }
     return 1;
+}
+
+static int bl_commit_note_entry(const bl_pattern_t *p, unsigned track, unsigned slot, unsigned step)
+{
+    if (bl_note_entry_lock(p, track, slot, step) != &bl_ui.note_entry)
+        return 1;
+    if (p->source == bl_ui.note_entry.a && (p->source != BL_SAMPLE || p->sample == bl_ui.note_entry.b))
+        return 1;
+    if (bl_write_step_instrument(track, slot, step, BL_STEP_INSTRUMENT, bl_ui.note_entry.a, bl_ui.note_entry.b))
+        return 1;
+    app_say("Project step FX list is full", "");
+    return 0;
 }
 
 static int bl_same_preset(const bl_preset_t *a, const bl_preset_t *b)

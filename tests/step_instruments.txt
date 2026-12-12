@@ -59,6 +59,34 @@ expect selected_step 2
 expect step_instrument 2
 spin SELECT -1
 expect step_instrument 2
+spin SELECT 3
+expect selected_step 4
+expect step_instrument 2
+midi 90 3D 70
+wait 30
+expect audition_instrument 1
+midi 80 3D 00
+tap REC
+key 7 down 100
+wait 40
+key 7 up
+wait 40
+expect selected_step 5
+key 9 down 100
+wait 40
+key 9 up
+wait 40
+expect selected_step 6
+tap REC
+press GLO
+tapkey w5
+release GLO
+expect selected_velocity 110
+expect step_instrument 1
+spin SELECT -1
+expect step_instrument 1
+spin SELECT -1
+expect step_instrument 1
 tap SAVE
 reboot
 wait 650
@@ -67,3 +95,5 @@ expect step_instrument 2
 spin SELECT 2
 expect step_instrument 1
 expect source 2
+spin SELECT 3
+expect step_instrument 1

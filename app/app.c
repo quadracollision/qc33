@@ -46,6 +46,7 @@ static struct {
     uint32_t note_preview_until;
     int8_t note_preview_pitch;
     uint8_t note_preview_source;
+    bl_extra_fx_t note_entry;
     uint8_t view, track, page, step, record, dirty, song_length, song_bar, fx_page;
     uint8_t slice, redraw, fx_available, fx_focus, mix_available, mix_focus, slice_play, slice_end, slice_zoom, slice_range;
     uint8_t record_advance, mix_edit, mix_browse, mix_close_pending, mix_param, piano, fx_detail, note_first;

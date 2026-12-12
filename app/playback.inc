@@ -364,7 +364,9 @@ static void bl_midi_input(void)
                 if (bl_ui.view == VIEW_KEYS && !bl_ui.piano) {
                     bl_pattern_t instrument;
                     bl_patch_t patch;
-                    const bl_pattern_t *sound = bl_step_sound(p, track, bl_ui.slot[track], bl_ui.step, &instrument, &patch);
+                    unsigned slot = bl_ui.slot[track];
+                    const bl_extra_fx_t *entry = bl_note_entry_lock(p, track, slot, bl_ui.step);
+                    const bl_pattern_t *sound = bl_sound_for_instrument(p, track, slot, entry, &instrument, &patch);
                     bl_trigger_fx(sound, &step, (uint8_t)track, ORIGIN_MIDI, 0, 0, &patch);
                 } else {
                     bl_trigger(p, &step, (uint8_t)track, ORIGIN_MIDI, 0);

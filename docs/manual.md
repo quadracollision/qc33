@@ -39,7 +39,7 @@ Press **HOME** to see the pattern columns. Turn **SELECT** to move across tracks
 
 ![Notes grid with a three-note chord and extended hold](screens/notes.png)
 
-Press **ENV** from Home. Turn **SELECT** to choose a step. Turn **ALGO** to assign a sound to the selected step. The Notes screen marks an assignment with **Step only**. Open Params with **SEL** and turn **ALGO** there to change the pattern instrument.
+Press **ENV** from Home. Turn **SELECT** to choose a step. Turn **ALGO** to assign a sound to the selected step. The Notes screen marks an assignment with **Step only**. New notes on empty steps use the last sound you picked with ALGO, shown as **Entry sound**. The entry sound resets when you switch patterns. Open Params with **SEL** and turn **ALGO** there to change the pattern instrument.
 
 Press **REC** to enter notes. Play one key or hold up to five together for a chord. With hold capture on, the hold bar grows across the grid and the Hold readout updates as you play. Release the keys to set the length. A chord shares one hold, measured from the first recorded key press to the last release. Playing a pitch already on that step removes it. With playback stopped, releasing all held keys advances to the next step. Turn **SELECT** back to revisit a step. While recording during playback, the first key lands at the playhead. With REC off, the screen shows the note or drum name for each held key.
 

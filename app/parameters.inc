@@ -304,6 +304,7 @@ static int bl_set_source(bl_pattern_t *p, unsigned source)
 {
     if (source == p->source)
         return 0;
+    bl_ui.note_entry.effect = BL_NONE;
     unsigned track = bl_ui.track, slot = bl_ui.slot[track];
     if (bl_source_is_kit(source) && !bl_source_is_kit(p->source)) {
         p->shape = 64;

@@ -227,8 +227,10 @@ static unsigned bl_effect_value(const bl_step_t *step, int second)
 static void bl_turn_step_instrument(const bl_pattern_t *p, unsigned track, unsigned slot, unsigned step, int delta)
 {
     int entry = bl_instrument_index(track, slot, step);
+    int notes = bl_ui.view == VIEW_KEYS && !bl_ui.piano;
     bl_pattern_t instrument;
-    const bl_pattern_t *sound = bl_step_sound(p, track, slot, step, &instrument, 0);
+    const bl_extra_fx_t *lock = notes ? bl_note_entry_lock(p, track, slot, step) : bl_instrument_lock(track, slot, step);
+    const bl_pattern_t *sound = bl_sound_for_instrument(p, track, slot, lock, &instrument, 0);
     unsigned source = sound->source;
     unsigned sample = sound->sample;
     unsigned prior_source = source, prior_sample = sample;
@@ -240,6 +242,8 @@ static void bl_turn_step_instrument(const bl_pattern_t *p, unsigned track, unsig
     } else {
         int index = clamp((int)bl_source_index(source) + 1 + delta, 0, BL_SOURCES);
         if (!index) {
+            if (notes)
+                bl_ui.note_entry.effect = BL_NONE;
             if (entry >= 0) {
                 bl_remove_extra((unsigned)entry);
                 bl_ui.dirty = 1;
@@ -254,6 +258,8 @@ static void bl_turn_step_instrument(const bl_pattern_t *p, unsigned track, unsig
         app_say("Project step FX list is full", "");
         return;
     }
+    if (notes)
+        bl_ui.note_entry = (bl_extra_fx_t){.effect = BL_STEP_INSTRUMENT, .a = (uint8_t)source, .b = (uint8_t)sample};
     bl_ui.fx_param = bl_ui.fx_edited = 0;
     bl_ui.dirty = 1;
 }

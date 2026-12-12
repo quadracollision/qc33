@@ -60,6 +60,7 @@ static void bl_focus_slot(unsigned track, unsigned slot)
         bl_ui.note_first = 0;
         bl_mix_focus_slot(track, bl_ui.mix_focus);
         bl_ui.record_keys = 0;
+        bl_ui.note_entry.effect = BL_NONE;
         if (bl_ui.view == VIEW_FX || bl_ui.view == VIEW_SLICES)
             bl_ui.page = 0;
     }
@@ -228,8 +229,12 @@ static unsigned bl_panel_source(void)
         const bl_preset_t *entry = &user_presets.slots[bl_ui.preset_index];
         return entry->name[0] ? entry->sound[0] : BL_SOURCES;
     }
-    if (bl_ui.view == VIEW_KEYS && !bl_ui.piano)
-        return bl_step_source(bl_ui.track, bl_ui.slot[bl_ui.track], bl_ui.step);
+    if (bl_ui.view == VIEW_KEYS && !bl_ui.piano) {
+        unsigned track = bl_ui.track, slot = bl_ui.slot[track];
+        if (bl_note_entry_lock(bl_selected_pattern(), track, slot, bl_ui.step) == &bl_ui.note_entry)
+            return bl_ui.note_entry.a;
+        return bl_step_source(track, slot, bl_ui.step);
+    }
     return bl_selected_pattern()->source;
 }
 
@@ -608,7 +613,7 @@ static void bl_turn(unsigned encoder, int delta)
         else if (encoder == EN_K2)
             p->volume = (uint8_t)clamp(p->volume + delta, 0, 127);
         else if (notes && (encoder == EN_K3 || encoder == EN_K4) &&
-                 bl_instrument_lock(track, slot, bl_ui.step))
+                 bl_note_entry_lock(p, track, slot, bl_ui.step))
             changed = 0;
         else if (encoder == EN_K3 && p->source != BL_SAMPLE)
             p->decay = (uint8_t)clamp(p->decay + delta, 0, 127);
@@ -725,6 +730,10 @@ static void bl_play_key(unsigned key)
         return;
     }
     if (bl_ui.record) {
+        if (bl_ui.view == VIEW_KEYS && !bl_ui.piano && !bl_commit_note_entry(p, track, slot, bl_ui.step)) {
+            plat_unlock(lock);
+            return;
+        }
         int result = bl_toggle_recorded_note(track, slot, bl_ui.step, &s);
         chord_full = result == RECORD_FULL;
         bl_ui.record_keys |= 1u << key;
@@ -745,7 +754,8 @@ static void bl_play_key(unsigned key)
     if (bl_ui.view == VIEW_KEYS && !bl_ui.piano) {
         bl_pattern_t instrument;
         bl_patch_t patch;
-        const bl_pattern_t *sound = bl_step_sound(p, track, slot, bl_ui.step, &instrument, &patch);
+        const bl_extra_fx_t *entry = bl_note_entry_lock(p, track, slot, bl_ui.step);
+        const bl_pattern_t *sound = bl_sound_for_instrument(p, track, slot, entry, &instrument, &patch);
         bl_trigger_fx(sound, &s, (uint8_t)track, ORIGIN_PANEL, 0, 0, &patch);
     } else {
         bl_trigger(p, &s, bl_ui.track, ORIGIN_PANEL, 0);
@@ -801,8 +811,11 @@ static void bl_grid_key(unsigned column)
         bl_ui.note_preview_until = 0;
         if (bl_ui.view == VIEW_KEYS) {
             bl_ui.record_keys = 0;
-            p->steps[step].velocity = p->steps[step].velocity ? 0 : 110;
-            bl_ui.dirty = 1;
+            unsigned track = bl_ui.track, slot = bl_ui.slot[track];
+            if (p->steps[step].velocity || bl_commit_note_entry(p, track, slot, step)) {
+                p->steps[step].velocity = p->steps[step].velocity ? 0 : 110;
+                bl_ui.dirty = 1;
+            }
         } else if (bl_ui.view != VIEW_SLICES && p->steps[step].velocity) {
             bl_step_fx_t fx = bl_playback_fx(bl_ui.track, bl_ui.slot[bl_ui.track], step, step);
             bl_play_chord(p, bl_ui.track, bl_ui.slot[bl_ui.track], step, ORIGIN_PANEL, BL_RATE / 4u, &fx, 0, 0, 0);
