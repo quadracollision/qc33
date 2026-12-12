@@ -202,9 +202,9 @@ static void bl_home_hints(const bl_panel_frame_t *frame)
         bl_text(5, 211, frame->playing && !frame->song ? "PLAY Queue" : "PLAY Launch", 9, C_WHITE, 78);
         bl_text(73, 211, "HOME+EDIT Delete", 9, C_WHITE, 161);
         bl_text(162, 211, "OCT+/- Pattern", 9, C_WHITE, 238);
-        bl_text(5, 225, "FX Step FX", 9, BL_LIGHT, 72);
-        bl_text(76, 225, "GLO Mixer", 9, BL_LIGHT, 138);
-        bl_text(130, 225, "HOME+SAVE Projects", 9, BL_LIGHT, 238);
+        bl_text(5, 225, "GLO Mixer", 9, BL_LIGHT, 56);
+        bl_text(57, 225, "HOME+ARP Copy", 9, BL_LIGHT, 143);
+        bl_text(146, 225, "HOME+SAVE Files", 9, BL_LIGHT, 238);
     }
 }
 

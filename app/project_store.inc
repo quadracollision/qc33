@@ -136,7 +136,7 @@ static int bl_pattern_valid(const bl_pattern_t *p)
 
 static void bl_init_project(void);
 
-/* Zero flags keep the default behavior for existing projects. */
+/* A zero flag keeps hold capture enabled in projects saved by earlier firmware. */
 enum { BL_PROJECT_FIXED_RECORD_LENGTH = 1u };
 
 /* V7 stores snapshots at the end of the fixed-size sparse record area. */
@@ -295,7 +295,8 @@ static int bl_decode_project(const uint8_t *data, unsigned size, int padded, int
         bl_disk_mix_t ext;
         bl_project_read(data, padded, mix_offset, &ext, sizeof ext);
         extra_count = ext.extra_count;
-        project.fixed_record_length = expanded && (ext.reserved & BL_PROJECT_FIXED_RECORD_LENGTH);
+        if (expanded)
+            project.fixed_record_length = (ext.reserved & BL_PROJECT_FIXED_RECORD_LENGTH) != 0;
         memcpy(extra_fx, ext.extra, extra_count * sizeof extra_fx[0]);
         project_preset_count = preset_count;
         memcpy(project_presets, bl_project_preset_tail(&ext, preset_count), preset_count * sizeof project_presets[0]);
@@ -350,6 +351,7 @@ static void bl_init_project(void)
     memcpy(labels.tracks[1], "Bass", 5);
     memcpy(labels.tracks[2], "Leads", 6);
     project.bpm = 120;
+    project.fixed_record_length = 1;
     extra_count = chord_count = 0;
     project_preset_count = 0;
     bl_ui.record_keys = 0;

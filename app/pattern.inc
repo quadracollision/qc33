@@ -232,6 +232,79 @@ static int bl_assign_step_preset(unsigned track, unsigned slot, unsigned step, u
     return bl_write_step_instrument(track, slot, step, BL_STEP_PRESET, BL_PROJECT_PRESET_BASE + index, 0);
 }
 
+/* Called with audio locked. Slots with edits or playback references are reserved. */
+static const char *bl_copy_pattern(unsigned track, unsigned *slot)
+{
+    unsigned source = *slot;
+    uint32_t used = 0;
+    unsigned effects_to_copy = 0, chords_to_copy = 0;
+    for (unsigned i = 0; i < extra_count; i++) {
+        const bl_extra_fx_t *effect = &extra_fx[i];
+        if (effect->track == track) {
+            used |= 1u << effect->slot;
+            effects_to_copy += effect->slot == source;
+        }
+    }
+    for (unsigned i = 0; i < chord_count; i++) {
+        const bl_chord_t *chord = &chords[i];
+        if (chord->track == track) {
+            used |= 1u << chord->slot;
+            chords_to_copy += chord->slot == source;
+        }
+    }
+    bl_pattern_t blank = bl_default_pattern(track);
+    /* The desktop importer uses the same FM placeholder for every empty slot. */
+    static const bl_pattern_t imported_blank = {
+        .source = BL_FM, .length = 16, .volume = 104, .pan = 64, .tone = 56, .decay = 42,
+    };
+    bl_patch_t blank_patch;
+    memset(&blank_patch, BL_PATCH_AUTO, sizeof blank_patch);
+    for (unsigned i = 0; i < BL_PATTERNS; i++)
+        if (labels.patterns[track][i][0] ||
+            (memcmp(&project.patterns[track][i], &blank, sizeof blank) &&
+             memcmp(&project.patterns[track][i], &imported_blank, sizeof imported_blank)) ||
+            memcmp(&patches[track][i], &blank_patch, sizeof blank_patch))
+            used |= 1u << i;
+    if (!(used & (1u << source)))
+        return "NO PATTERN TO COPY";
+
+    for (unsigned i = 0; i < project.clip_count; i++)
+        if (project.clips[i].track == track)
+            used |= 1u << project.clips[i].pattern;
+    if (current_slot[track] < BL_PATTERNS)
+        used |= 1u << current_slot[track];
+    if (queued_slot[track] < BL_PATTERNS)
+        used |= 1u << queued_slot[track];
+
+    unsigned target = (source + 1u) % BL_PATTERNS;
+    while (target != source && (used & (1u << target)))
+        target = (target + 1u) % BL_PATTERNS;
+    if (target == source)
+        return "NO EMPTY SLOT";
+    if (!bl_sparse_room(extra_count + effects_to_copy, project_preset_count))
+        return "STEP FX MEMORY FULL";
+    if (chord_count + chords_to_copy > BL_CHORD_STEPS)
+        return "CHORD MEMORY FULL";
+
+    project.patterns[track][target] = project.patterns[track][source];
+    patches[track][target] = patches[track][source];
+    memcpy(labels.patterns[track][target], labels.patterns[track][source], sizeof labels.patterns[track][target]);
+
+    unsigned old_extra_count = extra_count, old_chord_count = chord_count;
+    for (unsigned i = 0; i < old_extra_count; i++)
+        if (extra_fx[i].track == track && extra_fx[i].slot == source) {
+            extra_fx[extra_count] = extra_fx[i];
+            extra_fx[extra_count++].slot = (uint8_t)target;
+        }
+    for (unsigned i = 0; i < old_chord_count; i++)
+        if (chords[i].track == track && chords[i].slot == source) {
+            chords[chord_count] = chords[i];
+            chords[chord_count++].slot = (uint8_t)target;
+        }
+    *slot = target;
+    return 0;
+}
+
 /* Called with audio locked and the target pattern stopped. */
 static void bl_delete_pattern(unsigned track, unsigned slot)
 {

@@ -377,7 +377,17 @@ static void bl_press(unsigned button)
         }
         break;
     case B_ARP:
-        if (bl_ui.view == VIEW_MIX) {
+        if (bl_ui.view == VIEW_TRACKS && (bl_ui.buttons & (1u << B_HOME))) {
+            unsigned track = bl_ui.track, slot = bl_ui.slot[track];
+            uint32_t lock = plat_lock();
+            const char *error = bl_copy_pattern(track, &slot);
+            if (!error) {
+                bl_focus_slot(track, slot);
+                bl_ui.dirty = 1;
+            }
+            plat_unlock(lock);
+            app_say(error ? error : "PATTERN COPIED", "");
+        } else if (bl_ui.view == VIEW_MIX) {
             bl_ui.mix_close_pending = 0;
             if (!bl_ui.mix_edit)
                 bl_mix_select(bl_ui.buttons & (1u << B_GLO) ? MIX_REPLACE : MIX_ADD);

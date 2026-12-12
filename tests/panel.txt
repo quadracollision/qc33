@@ -389,6 +389,9 @@ tap OCT-
 expect focused_slot 16
 tap ENV
 expect piano 0
+press GLO
+tap REC
+release GLO
 tap REC
 key 7 down 100
 key 11 down 100

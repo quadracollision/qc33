@@ -938,14 +938,14 @@ static uint32_t bl_editor_draw(bl_panel_frame_t *frame)
             for (unsigned i = 0; i < chord->count; i++)
                 bl_draw_note(147 + 15 * (int)i, chord->pitch[i], source);
     }
-    bl_text(9, 205, "GLO+key Toggle", 10, BL_LIGHT, 232);
-    bl_text(90, 205, "EDIT Clear step", 10, BL_LIGHT, 173);
+    bl_text(9, 205, "GLO+key Step", 9, BL_LIGHT, 84);
+    bl_text(89, 205, "EDIT Clear", 9, BL_LIGHT, 141);
+    bl_text(144, 205, project.fixed_record_length ? "GLO+REC Hold OFF" : "GLO+REC Hold ON",
+            9, BL_LIGHT, 232);
     bl_text(9, 217, bl_ui.record ? "Release to advance" : "REC Enter notes", 9, BL_LIGHT, 110);
     bl_text(112, 217, "SEL Params", 9, BL_CLIP, 173);
     if (!bl_ui.record)
         bl_text(175, 217, "ENV Piano", 9, BL_LIGHT, 232);
-    bl_text(9, 228, project.fixed_record_length ? "GLO+REC Hold entry off" : "GLO+REC Hold entry on",
-            9, BL_LIGHT, 232);
     return bl_ui.keys;
 }
 

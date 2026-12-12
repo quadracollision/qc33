@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.5
+
+- Copy the selected pattern to the next empty slot on its track with HOME+ARP. The copy includes chords, step effects, and sound settings, and becomes the selected pattern.
+- Start new projects with note hold capture off. Use GLO+REC in Notes to toggle it.
+- Fit the hold-capture shortcut and its current state above the Notes footer.
+
 ## v0.1.4
 
 - Keep the mixer effect picker closed until SELECT is turned. Use ARP to add an insert and SEL to bypass an effect while editing it.

@@ -1,0 +1,108 @@
+wait 650
+press HOME
+tap ARP
+release HOME
+expect focused_slot 1
+expect dirty 0
+
+tap ENV
+spin ALGO -34
+expect source 2
+press GLO
+tap REC
+release GLO
+tap REC
+key 7 down 100
+key 11 down 90
+wait 60
+key 7 up
+key 11 up
+wait 45
+tap REC
+tap FX
+tapkey w0
+spin ALGO -8
+expect step_instrument 1
+spin SELECT 2
+tap ARP
+tap ARP
+expect fx_count 3
+
+tap HOME
+spin PRESET 1
+tap ENV
+spin K1 1
+expect pattern_length 17
+tap HOME
+spin PRESET 1
+tap SEQ
+tapkey w0
+expect song_clips 1
+expect song_clip_slot 3
+tap HOME
+spin PRESET -2
+tap PLAY
+expect active_slot 1
+press HOME
+tap ARP
+release HOME
+expect focused_slot 4
+expect track 1
+expect active_slot 1
+expect queued_slot 0
+expect song_clips 1
+expect chord_notes 2
+expect source 2
+expect step_instrument 1
+expect fx_count 3
+
+press HOME
+tap PLAY
+release HOME
+tap ENV
+tap EDIT
+expect selected_velocity 0
+tap HOME
+spin PRESET -3
+expect chord_notes 2
+expect fx_count 3
+
+spin PRESET 15
+expect focused_slot 16
+tap ENV
+press GLO
+tapkey w0
+release GLO
+tap HOME
+press HOME
+tap ARP
+release HOME
+expect focused_slot 5
+expect selected_velocity 110
+
+tap SAVE
+reboot
+wait 650
+expect chord_notes 2
+expect step_instrument 1
+expect fx_count 3
+expect song_clips 1
+spin PRESET 4
+expect selected_velocity 110
+
+press HOME
+tap ARP
+tap ARP
+tap ARP
+tap ARP
+tap ARP
+tap ARP
+tap ARP
+tap ARP
+tap ARP
+tap ARP
+expect focused_slot 15
+tap ARP
+expect focused_slot 15
+release HOME
+expect selected_velocity 110

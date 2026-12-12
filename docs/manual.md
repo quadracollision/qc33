@@ -43,7 +43,7 @@ Press **ENV** from Home. Turn **SELECT** to choose a step. Turn **ALGO** to choo
 
 Press **REC** to enter notes. Play one key or hold up to five together for a chord. With hold capture on, the hold bar grows across the grid and the Hold readout updates as you play. Release the keys to set the length. A chord shares one hold, measured from the first recorded key press to the last release. Playing a pitch already on that step removes it. With playback stopped, releasing all held keys advances to the next step. Turn **SELECT** back to revisit a step. While recording during playback, the first key lands at the playhead. With REC off, the screen shows the note or drum name for each held key.
 
-Hold **GLO** and press **REC** in Notes to toggle hold capture. With capture off, recording keeps the step’s existing hold. Use **K2** to edit it manually. The project saves the setting.
+Hold capture starts off in new projects. Hold **GLO** and press **REC** in Notes to toggle hold capture. Its current state appears in the Notes footer. With capture off, recording keeps the step’s existing hold. Use **K2** to edit it manually. The project saves the setting.
 
 | Control | Use |
 | --- | --- |
@@ -162,6 +162,10 @@ The default compressed bank holds eight samples and about 5.75 seconds of audio 
 ### Use slice markers
 
 In Sampler’s marker view, **K1/K2** move the cursor, **K3** selects a marker, and **K4** zooms. **ARP** assigns the marker to the step. **GLO+ENV** switches between cutting at the next marker and playing through to the end. **GLO+LFO** switches the white keys between step selection and slice audition.
+
+## Copy a pattern
+
+On Home, highlight a pattern, hold **HOME**, and press **ARP**. The copy goes to the next empty slot on the same track and is selected for editing. The search wraps to the top of the track. Playback continues from the original.
 
 ## Projects
 
