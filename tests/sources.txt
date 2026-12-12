@@ -1,7 +1,8 @@
 wait 650
 master 4096
-tap ENV
+tap SEL
 spin ALGO -43
+tap ENV
 expect source 0
 peakreset
 midi 90 3C 70
@@ -9,7 +10,9 @@ wait 140
 midi 80 3C 00
 expect peak_db_min -38
 wait 300
+tap SEL
 spin ALGO 1
+tap ENV
 expect source 1
 expect tone 56
 expect decay 42
@@ -24,7 +27,9 @@ wait 140
 midi 80 3C 00
 expect peak_db_min -28
 wait 400
+tap SEL
 spin ALGO 8
+tap ENV
 expect source 2
 peakreset
 midi 90 3C 70
@@ -32,9 +37,11 @@ wait 140
 midi 80 3C 00
 expect peak_db_min -34
 wait 400
+tap SEL
 press GLO
 spin ALGO 1
 release GLO
+tap ENV
 expect source 3
 peakreset
 midi 90 3C 70
@@ -42,7 +49,9 @@ wait 140
 midi 80 3C 00
 expect peak_db_min -28
 wait 400
+tap SEL
 spin ALGO 1
+tap ENV
 expect source 4
 peakreset
 midi 90 3C 70
@@ -50,7 +59,9 @@ wait 140
 midi 80 3C 00
 expect peak_db_min -30
 wait 400
+tap SEL
 spin ALGO 1
+tap ENV
 expect source 5
 peakreset
 midi 90 3C 70

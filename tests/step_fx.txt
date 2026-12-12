@@ -1,6 +1,7 @@
 wait 650
-tap ENV
+tap SEL
 spin ALGO -30
+tap ENV
 expect source 16
 spin K1 -12
 expect pattern_length 4

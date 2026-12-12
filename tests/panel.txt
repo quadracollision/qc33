@@ -14,7 +14,9 @@ tap EDIT
 expect view 0
 tap ENV
 expect view 1
+tap SEL
 spin ALGO -9
+tap ENV
 press GLO
 tapkey w0
 release GLO
@@ -564,8 +566,9 @@ expect mix_extra 2
 tap HOME
 spin SELECT 1
 expect track 4
-tap ENV
+tap SEL
 spin ALGO 12
+tap ENV
 expect source 16
 tap EDIT
 spin SELECT 1

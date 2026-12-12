@@ -46,7 +46,9 @@ wait 30
 key 7 up
 key 9 up
 tap REC
+tap SEL
 spin ALGO -4
+tap ENV
 expect source 44
 peakreset
 tap PLAY
@@ -56,7 +58,7 @@ expect peak_db_min -33
 press HOME
 tap PLAY
 release HOME
-tap ENV
+tap SEL
 spin ALGO 4
 tap SAVE
 reboot

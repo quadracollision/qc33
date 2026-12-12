@@ -888,9 +888,13 @@ static uint32_t bl_editor_draw(bl_panel_frame_t *frame)
         bl_draw_piano(p);
         return bl_ui.keys;
     }
+    unsigned track = bl_ui.track, slot = bl_ui.slot[track];
+    const bl_extra_fx_t *lock = bl_instrument_lock(track, slot, bl_ui.step);
     bl_text(10, 68, "ALGO", 9, BL_LIGHT, 46);
-    bl_text(46, 68, source_names[p->source], 9, C_WHITE, 118);
-    if (p->source == BL_SAMPLE)
+    bl_text(46, 68, source_names[bl_step_source(track, slot, bl_ui.step)], 9, lock ? BL_CLIP : C_WHITE, 125);
+    if (lock)
+        bl_text(126, 68, "Step only", 9, BL_CLIP, 231);
+    else if (p->source == BL_SAMPLE)
         bl_value(126, 68, "K4 Sample", p->sample + 1, C_WHITE);
     else {
         char label[28];
@@ -902,8 +906,7 @@ static uint32_t bl_editor_draw(bl_panel_frame_t *frame)
     }
     bl_step_pads(frame, p, 112, 24, 0);
     bl_value(9, 114, "Step", bl_ui.step + 1, C_WHITE);
-    unsigned track = bl_ui.track;
-    bl_step_fx_t fx = bl_step_effects(track, bl_ui.slot[track], bl_ui.step);
+    bl_step_fx_t fx = bl_step_effects(track, slot, bl_ui.step);
     const bl_step_t *gate = &fx.effect[BL_GATE];
     unsigned hold_units = bl_ui.record_hold_preview ? bl_ui.record_hold_preview : bl_gate_units(gate);
     unsigned milli_steps = (hold_units * 1000u + 63u) / 127u;

@@ -1,6 +1,7 @@
 wait 650
-tap ENV
+tap SEL
 spin ALGO -42
+tap ENV
 expect source 1
 master 4096
 peakreset
@@ -36,7 +37,9 @@ midi B0 7B 00
 wait 150
 expect active_voices 0
 
+tap SEL
 spin ALGO -1
+tap ENV
 expect source 0
 midi 90 24 70
 midi 90 25 70

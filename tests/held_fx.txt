@@ -1,6 +1,7 @@
 wait 650
-tap ENV
+tap SEL
 spin ALGO -34
+tap ENV
 expect source 2
 press GLO
 tapkey w0

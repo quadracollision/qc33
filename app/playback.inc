@@ -358,8 +358,18 @@ static void bl_midi_input(void)
             bl_step_t step = {.velocity = (uint8_t)velocity, .pitch = (int8_t)((int)note - 60)};
             if (bl_ui.preset_mode == PRESET_BROWSE)
                 bl_audition_preset(&step, ORIGIN_MIDI);
-            else if (bl_ui.preset_mode == PRESET_CLOSED)
-                bl_trigger(bl_selected_pattern(), &step, bl_ui.track, ORIGIN_MIDI, 0);
+            else if (bl_ui.preset_mode == PRESET_CLOSED) {
+                const bl_pattern_t *p = bl_selected_pattern();
+                unsigned track = bl_ui.track;
+                if (bl_ui.view == VIEW_KEYS && !bl_ui.piano) {
+                    bl_pattern_t instrument;
+                    bl_patch_t patch;
+                    const bl_pattern_t *sound = bl_step_sound(p, track, bl_ui.slot[track], bl_ui.step, &instrument, &patch);
+                    bl_trigger_fx(sound, &step, (uint8_t)track, ORIGIN_MIDI, 0, 0, &patch);
+                } else {
+                    bl_trigger(p, &step, (uint8_t)track, ORIGIN_MIDI, 0);
+                }
+            }
         } else if (command == 8u || command == 9u) {
             bl_release(ORIGIN_MIDI, (int)note, -1);
         } else if (command == 11u && (note == 120 || note == 123)) {

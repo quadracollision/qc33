@@ -582,13 +582,19 @@ static void bl_turn(unsigned encoder, int delta)
     } else {
         int shift = (bl_ui.buttons >> B_GLO) & 1u;
         int changed = 1;
+        int notes = bl_ui.view == VIEW_KEYS && !bl_ui.piano;
+        unsigned slot = bl_ui.slot[track];
         if (encoder == EN_ALGO) {
-            changed = bl_set_source(p, bl_source_move(p->source, delta, shift));
+            if (notes) {
+                bl_turn_step_instrument(p, track, slot, bl_ui.step, delta);
+                changed = 0;
+            } else {
+                changed = bl_set_source(p, bl_source_move(p->source, delta, shift));
+            }
         } else if (!bl_ui.piano && encoder == EN_K1 && !shift) {
             p->length = (uint8_t)clamp(p->length + delta, 1, BL_STEPS);
             bl_ui.record_keys = 0;
         } else if (!bl_ui.piano && (encoder == EN_K2 || (encoder == EN_K3 && shift))) {
-            unsigned slot = bl_ui.slot[track];
             bl_step_fx_t fx = bl_step_effects(track, slot, bl_ui.step);
             bl_step_t gate = fx.effect[BL_GATE];
             int unit = encoder == EN_K2 ? shift ? 127 : 8 : 1;
@@ -601,6 +607,9 @@ static void bl_turn(unsigned encoder, int delta)
             p->pan = (uint8_t)clamp(p->pan + delta, 0, 127);
         else if (encoder == EN_K2)
             p->volume = (uint8_t)clamp(p->volume + delta, 0, 127);
+        else if (notes && (encoder == EN_K3 || encoder == EN_K4) &&
+                 bl_instrument_lock(track, slot, bl_ui.step))
+            changed = 0;
         else if (encoder == EN_K3 && p->source != BL_SAMPLE)
             p->decay = (uint8_t)clamp(p->decay + delta, 0, 127);
         else if (encoder == EN_K4 && bl_ui.view == VIEW_KEYS) {

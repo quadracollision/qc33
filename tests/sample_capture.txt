@@ -79,10 +79,9 @@ expect sample_end 0
 tap ARP
 expect selected_velocity 110
 
-tap ENV
+tap SEL
 spin ALGO 28
 expect source 37
-tap SEL
 spin SELECT 1
 tap SEL
 spin SELECT 3

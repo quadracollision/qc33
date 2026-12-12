@@ -5,8 +5,9 @@ release HOME
 expect focused_slot 1
 expect dirty 0
 
-tap ENV
+tap SEL
 spin ALGO -34
+tap ENV
 expect source 2
 press GLO
 tap REC

@@ -6,6 +6,7 @@
 - Start new projects with note hold capture off. Use GLO+REC in Notes to toggle it.
 - Fit the hold-capture shortcut and its current state above the Notes footer.
 - Remove the drum-key legend below ALGO on the Piano screen.
+- Make ALGO in Notes change only the selected step. Use ALGO in Params to change the pattern instrument. MIDI notes played in Notes audition the selected step’s sound.
 
 ## v0.1.4
 
