@@ -83,3 +83,33 @@ wait 650
 tap ENV
 spin SELECT 1
 expect selected_pitch 12
+
+spin PRESET 1
+press GLO
+tapkey w0
+tapkey w1
+release GLO
+tap FX
+tapkey w0
+spin SELECT -127
+spin SELECT 15
+expect fx_available 16
+tap ARP
+tap ARP
+tap ARP
+expect fx_count 3
+tap FX
+expect step_fx_a 21
+spin K2 -30
+expect step_fx_b 12
+spin PRESET -1
+expect step_fx_a 20
+spin K2 35
+expect step_fx_b 91
+spin PRESET -1
+expect step_fx_a 19
+tap PLAY
+expect sequence_tone 91
+wait 140
+expect step 2
+expect sequence_tone 56

@@ -524,16 +524,6 @@ static int bl_draw_step_wave(int y, int height, int follow_playback, unsigned *s
     return 1;
 }
 
-static void bl_synth_meter(int x, const char *label, unsigned value)
-{
-    char number[12];
-    bl_number(number, (int)value);
-    bl_text(x, 88, label, 9, BL_LIGHT, x + 82);
-    bl_text(x + 83, 88, number, 9, C_WHITE, x + 106);
-    cv_rect(x, 104, 103, 5, BL_SLOT_BG);
-    cv_rect(x, 104, (int)(value * 103u / 127u), 5, BL_CLIP);
-}
-
 #include "editor.inc"
 
 static uint32_t bl_project_draw(void)

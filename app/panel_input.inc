@@ -612,8 +612,7 @@ static void bl_turn(unsigned encoder, int delta)
             p->pan = (uint8_t)clamp(p->pan + delta, 0, 127);
         else if (encoder == EN_K2)
             p->volume = (uint8_t)clamp(p->volume + delta, 0, 127);
-        else if (notes && (encoder == EN_K3 || encoder == EN_K4) &&
-                 bl_note_entry_lock(p, track, slot, bl_ui.step))
+        else if (notes && (encoder == EN_K3 || encoder == EN_K4))
             changed = 0;
         else if (encoder == EN_K3 && p->source != BL_SAMPLE)
             p->decay = (uint8_t)clamp(p->decay + delta, 0, 127);

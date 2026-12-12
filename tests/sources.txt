@@ -16,8 +16,10 @@ tap ENV
 expect source 1
 expect tone 56
 expect decay 42
+tap ENV
 spin K4 20
 spin K3 11
+tap ENV
 expect tone 76
 expect decay 53
 expect bpm 120

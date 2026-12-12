@@ -799,15 +799,6 @@ static void bl_draw_params(bl_pattern_t *p)
             9, BL_LIGHT, 230);
 }
 
-static void bl_control_label(char out[28], const char *prefix, const char *name)
-{
-    while (*prefix)
-        *out++ = *prefix++;
-    while (*name)
-        *out++ = *name++;
-    *out = 0;
-}
-
 static uint32_t bl_draw_preset_browser(void)
 {
     if (bl_ui.preset_mode == PRESET_SAVE) {
@@ -894,16 +885,7 @@ static uint32_t bl_editor_draw(bl_panel_frame_t *frame)
     bl_text(46, 68, source_names[bl_panel_source()], 9, lock ? BL_CLIP : C_WHITE, 125);
     if (lock)
         bl_text(126, 68, lock == &bl_ui.note_entry ? "Entry sound" : "Step only", 9, BL_CLIP, 231);
-    else if (p->source == BL_SAMPLE)
-        bl_value(126, 68, "K4 Sample", p->sample + 1, C_WHITE);
-    else {
-        char label[28];
-        bl_control_label(label, "GLO+K4 ", source_controls[p->source][0]);
-        bl_value(126, 68, label, p->shape, C_WHITE);
-        bl_synth_meter(10, bl_source_is_drum(p->source) || bl_source_is_kit(p->source) ? "K3 Decay" : "K3 Release", p->decay);
-        bl_control_label(label, "K4 ", source_controls[p->source][1]);
-        bl_synth_meter(126, label, p->tone);
-    }
+    bl_text(10, 88, "FX Step sound", 9, BL_LIGHT, 231);
     bl_step_pads(frame, p, 112, 24, 0);
     bl_value(9, 114, "Step", bl_ui.step + 1, C_WHITE);
     bl_step_fx_t fx = bl_step_effects(track, slot, bl_ui.step);
