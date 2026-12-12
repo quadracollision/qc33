@@ -5,6 +5,7 @@
 - Copy the selected pattern to the next empty slot on its track with HOME+ARP. The copy includes chords, step effects, and sound settings, and becomes the selected pattern.
 - Start new projects with note hold capture off. Use GLO+REC in Notes to toggle it.
 - Fit the hold-capture shortcut and its current state above the Notes footer.
+- Remove the drum-key legend below ALGO on the Piano screen.
 
 ## v0.1.4
 

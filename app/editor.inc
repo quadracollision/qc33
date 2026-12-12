@@ -550,8 +550,6 @@ static void bl_draw_piano(const bl_pattern_t *p)
     static const uint8_t black_keys[11] = PLAT_BLACK_KEYS;
     bl_text(9, 78, source_names[p->source], 13, C_WHITE, 176);
     bl_draw_octave(184, 80, p->source);
-    if (bl_source_is_kit(p->source) && !bl_capture_running)
-        bl_text(9, 92, "C Kick  D Snare  F# Closed  A# Open", 9, BL_LIGHT, 231);
     for (unsigned i = 0; i < 16; i++) {
         unsigned held = bl_ui.keys & (1u << step_keys[i]);
         cv_rect(8 + 14 * (int)i, 110, 13, 89, held ? BL_CLIP : BL_LIGHT);
